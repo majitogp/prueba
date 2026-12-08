@@ -1,0 +1,1865 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Balú: Respira conmigo - Telemedicina Pediátrica</title>
+  <!-- Metadatos de Aplicación Móvil (PWA / APK) -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js para visualización de señales biomédicas -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Canvas Confetti para celebración infantil -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <!-- Google Fonts: Fredoka & Nunito -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-gradient-to-b from-sky-100 via-indigo-50 to-pink-50 min-h-screen text-slate-800 font-['Nunito'] select-none">
+
+  <!-- AVISO PROTOCOLO FILE:// -->
+  <div id="fileProtocolWarning" class="hidden bg-amber-500 text-white text-xs sm:text-sm font-bold px-4 py-2 text-center shadow-md flex items-center justify-center gap-2">
+    <span>⚠️</span>
+    <span>
+      Estás abriendo como <code>file://</code>. Para usar el micrófono real, ejecuta <strong>iniciar_app.bat</strong> en tu computadora.
+    </span>
+  </div>
+
+  <!-- BARRA DE NAVEGACIÓN GLOBAL -->
+  <header class="w-full bg-white/85 backdrop-blur-md border-b border-indigo-100 sticky top-0 z-40 px-4 py-3 shadow-xs">
+    <div class="max-w-6xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <!-- Logo Principal o Foto de Perfil del Niño (se reemplaza por la foto elegida) -->
+        <div id="headerLogoBox" class="relative group cursor-pointer" title="Balú Calma">
+          <div id="headerDefaultLogo" class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-400 to-pink-400 flex items-center justify-center text-2xl shadow-md shadow-pink-200">
+            🧸
+          </div>
+          <img id="headerChildAvatarImg" src="perfil/1.png" alt="Foto de perfil del niño" class="hidden w-10 h-10 rounded-2xl object-cover shadow-md shadow-amber-200 border-2 border-amber-300 ring-2 ring-amber-100 transition-all hover:scale-105 active:scale-95 cursor-pointer" title="¡Tu foto de perfil! Toca para cambiarla">
+          <span id="badgeChangePhoto" class="hidden absolute -bottom-1 -right-1 bg-amber-400 text-amber-950 text-[10px] w-4 h-4 rounded-full flex items-center justify-center shadow-xs border border-white font-bold" title="Toca para cambiar tu foto">✏️</span>
+        </div>
+        <div id="btnLogoHome" class="cursor-pointer flex items-center">
+          <img id="headerBrandLogoImg" src="logo/balu_logo.png" alt="Balú Calma" class="h-11 sm:h-12 w-auto object-contain select-none">
+        </div>
+      </div>
+
+      <!-- Barra de Usuario / Acciones -->
+      <div class="flex items-center gap-2 sm:gap-3" id="navUserBar">
+
+        <!-- Badge de Usuario Activo -->
+        <div id="userBadge" class="hidden items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100 text-xs font-bold text-indigo-900">
+          <span id="userRoleIcon">🧸</span>
+          <span id="userNameDisplay">Invitado</span>
+        </div>
+
+        <!-- Botón Clave para Niño -->
+        <button id="btnOpenChildKey" class="hidden px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs transition-all flex items-center gap-1.5">
+          <span>🔑</span>
+          <span>Mi Clave</span>
+        </button>
+
+        <!-- Botón Salir / Cambiar Cuenta -->
+        <button id="btnLogout" class="hidden px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-bold transition-all flex items-center gap-1" title="Cerrar sesión o cambiar de cuenta">
+          <span>🚪</span>
+          <span class="hidden sm:inline">Salir</span>
+        </button>
+
+        <!-- Botón Silenciar / Sonido -->
+        <button id="btnSoundToggle" class="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-600 transition-all text-base" title="Activar/Silenciar Audio">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- VISTA 1: CONTROL DE ACCESO (LOGIN Y REGISTRO)                            -->
+  <!-- ========================================================================= -->
+  <section id="viewAuth" class="max-w-md mx-auto p-4 sm:p-6 my-6">
+    <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-xl shadow-indigo-100/70 border border-indigo-50 text-center relative overflow-hidden">
+      
+      <!-- Pestañas de Selección de Rol: Niño, Papás, Médico -->
+      <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1.5 rounded-2xl mb-6">
+        <button id="tabRoleChild" type="button" class="py-2.5 px-1 rounded-xl font-['Fredoka'] font-bold text-xs sm:text-sm transition-all bg-white text-indigo-900 shadow-xs flex items-center justify-center gap-1">
+          <span>🧸</span>
+          <span>Soy Niño</span>
+        </button>
+        <button id="tabRoleParent" type="button" class="py-2.5 px-1 rounded-xl font-['Fredoka'] font-bold text-xs sm:text-sm transition-all text-slate-500 hover:text-indigo-800 flex items-center justify-center gap-1">
+          <span>👨‍👩‍👧‍👦</span>
+          <span>Soy Papá/Mamá</span>
+        </button>
+        <button id="tabRoleDoctor" type="button" class="py-2.5 px-1 rounded-xl font-['Fredoka'] font-bold text-xs sm:text-sm transition-all text-slate-500 hover:text-indigo-800 flex items-center justify-center gap-1">
+          <span>🩺</span>
+          <span>Soy Médico</span>
+        </button>
+      </div>
+
+      <!-- FORMULARIO 1: ACCESO EXCLUSIVO PARA EL NIÑO (REGISTRO A CARGO DE PAPÁS) -->
+      <div id="formChildContainer">
+        <div class="w-16 h-16 rounded-3xl bg-amber-100 text-amber-600 mx-auto flex items-center justify-center text-3xl mb-3 shadow-inner">
+          🧸
+        </div>
+        <h2 class="font-['Fredoka'] font-bold text-2xl text-indigo-950 mb-1">¡Bienvenido a Balú!</h2>
+        <p class="text-xs text-slate-500 mb-4">Tu compañero interactivo para jugar y respirar juntos</p>
+
+        <!-- FORMULARIO 1.A: LOGIN NIÑO -->
+        <form id="formLoginChild" class="space-y-3.5 text-left">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">¿Cómo te llamas? (Tu nombre)</label>
+            <input type="text" id="childLoginName" value="" required placeholder="Escribe tu nombre registrado" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tu Contraseña Secreta</label>
+            <input type="password" id="childLoginPassword" value="" required placeholder="Escribe tu contraseña" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+            <div class="flex justify-end mt-1">
+              <button type="button" id="btnForgotChildPass" class="text-[11px] font-bold text-amber-600 hover:text-amber-700 underline transition-colors">
+                ¿Olvidaste tu contraseña?
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-pink-500 hover:from-amber-600 hover:to-pink-600 text-white font-['Fredoka'] font-bold text-base shadow-lg shadow-pink-200 active:scale-95 transition-all">
+            🧸 ¡Entrar a jugar con Balú!
+          </button>
+
+          <!-- Aviso amigable: El registro lo realizan los papás -->
+          <div class="p-3 bg-amber-50/80 rounded-2xl border border-amber-200/60 text-center text-xs text-amber-900 mt-2">
+            <span>👨‍👩‍👧‍👦 ¿Eres nuevo en Balú? Pídele a tu papá o mamá que te registre en la pestaña <strong>"Soy Papá/Mamá"</strong>.</span>
+          </div>
+        </form>
+      </div>
+
+      <!-- FORMULARIO 2: ACCESO Y REGISTRO FAMILIAR (PAPÁS / TUTORES) -->
+      <div id="formParentContainer" class="hidden">
+        <div class="w-16 h-16 rounded-3xl bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center text-3xl mb-3 shadow-inner">
+          👨‍👩‍👧‍👦
+        </div>
+        <h2 class="font-['Fredoka'] font-bold text-2xl text-indigo-950 mb-1">Portal de Padres de Familia</h2>
+        <p class="text-xs text-slate-500 mb-4">Primero regístrate como tutor legal para poder registrar y acompañar a tu hijo(a)</p>
+
+        <!-- Sub-Pestañas Papás: Registrarme como Tutor vs Iniciar Sesión Papás -->
+        <div class="flex bg-slate-100 p-1 rounded-xl mb-4 text-xs font-bold">
+          <button type="button" id="btnParentTabRegister" class="flex-1 py-1.5 rounded-lg bg-white text-indigo-900 shadow-xs transition-all">
+            Crear Cuenta de Tutor
+          </button>
+          <button type="button" id="btnParentTabLogin" class="flex-1 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition-all">
+            Acceso Papás
+          </button>
+        </div>
+
+        <!-- FORMULARIO 2.A: REGISTRO DEL PADRE, MADRE O TUTOR -->
+        <form id="formRegisterParent" class="space-y-3 text-left">
+          <div class="bg-emerald-50/70 p-2.5 rounded-2xl border border-emerald-100 text-[11px] text-emerald-900 leading-snug">
+            💡 <strong>Paso 1:</strong> Crea tu cuenta de tutor legal con tus datos. Una vez registrado, podrás registrar a tus hijos y vincularlos con su pediatra.
+          </div>
+
+          <!-- Nombre Completo -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-0.5">Nombre Completo del Padre, Madre o Tutor</label>
+            <input type="text" id="parentRegFullName" required placeholder="Ej: Carlos García Mendoza" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+          </div>
+
+          <!-- Si es padre, madre o tutor -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Parentesco con el menor</label>
+            <div class="grid grid-cols-3 gap-2">
+              <label class="flex items-center justify-center gap-1.5 p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer text-xs font-bold text-slate-700 transition-all">
+                <input type="radio" name="parentRelationship" value="Padre" checked class="text-emerald-600 focus:ring-emerald-500">
+                <span>👨 Padre</span>
+              </label>
+              <label class="flex items-center justify-center gap-1.5 p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer text-xs font-bold text-slate-700 transition-all">
+                <input type="radio" name="parentRelationship" value="Madre" class="text-emerald-600 focus:ring-emerald-500">
+                <span>👩 Madre</span>
+              </label>
+              <label class="flex items-center justify-center gap-1.5 p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer text-xs font-bold text-slate-700 transition-all">
+                <input type="radio" name="parentRelationship" value="Tutor Legal" class="text-emerald-600 focus:ring-emerald-500">
+                <span>🧑‍⚖️ Tutor(a)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Número de Teléfono -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-0.5">Número de Teléfono Celular</label>
+            <input type="tel" id="parentRegPhone" required placeholder="Ej: 55-1234-5678" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+          </div>
+
+          <!-- Domicilio -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-0.5">Domicilio Completo</label>
+            <input type="text" id="parentRegAddress" required placeholder="Ej: Av. Universidad 1200, Col. Xoco, Benito Juárez, CDMX" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+          </div>
+
+          <!-- Correo Electrónico del Tutor (Para verificación y recuperación) -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-0.5">Correo Electrónico (Para verificación y recuperación)</label>
+            <input type="email" id="parentRegEmail" required placeholder="Ej: carlos.garcia@email.com" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+          </div>
+
+          <!-- Contraseña de Acceso -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-0.5">Contraseña del Portal de Papás</label>
+            <input type="password" id="parentRegPassword" required placeholder="Crea tu contraseña (ej: 1234)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+          </div>
+
+          <!-- TÉRMINOS Y CONSENTIMIENTO INFORMADO -->
+          <div class="bg-indigo-50/60 rounded-2xl p-2.5 border border-indigo-100 text-xs">
+            <label class="flex items-start gap-2 cursor-pointer">
+              <input type="checkbox" id="parentRegTerms" required class="w-4 h-4 mt-0.5 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300">
+              <span class="text-[11px] text-slate-600 leading-snug">
+                Confirmo que soy padre, madre o tutor legal responsable, acepto los <a href="#" id="linkTermsParentModal" class="text-indigo-600 font-bold underline">Términos del Servicio</a> y autorizo el uso de telemedicina pediátrica.
+              </span>
+            </label>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-['Fredoka'] font-bold text-sm shadow-lg shadow-emerald-200 active:scale-95 transition-all">
+            👨‍👩‍👧‍👦 Crear mi Cuenta de Tutor
+          </button>
+        </form>
+
+        <!-- FORMULARIO 2.B: LOGIN PAPÁS -->
+        <form id="formParentLogin" class="hidden space-y-3.5 text-left">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Teléfono o Nombre Registrado</label>
+            <input type="text" id="parentLoginPhoneOrName" value="" required placeholder="Ej: 55-1234-5678 o tu nombre" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña de Papás</label>
+            <input type="password" id="parentLoginPassword" value="" required placeholder="Escribe tu contraseña" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+            <div class="flex justify-end mt-1">
+              <button type="button" id="btnForgotParentPass" class="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 underline transition-colors">
+                ¿Olvidaste tu contraseña de tutor?
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-['Fredoka'] font-bold text-base shadow-lg shadow-emerald-200 active:scale-95 transition-all">
+            👨‍👩‍👧‍👦 Entrar al Portal Familiar
+          </button>
+        </form>
+      </div>
+
+      <!-- FORMULARIO 2: ACCESO Y REGISTRO PARA EL MÉDICO / ESPECIALISTA -->
+      <div id="formDoctorContainer" class="hidden">
+        <div class="w-16 h-16 rounded-3xl bg-indigo-100 text-indigo-600 mx-auto flex items-center justify-center text-3xl mb-3 shadow-inner">
+          🩺
+        </div>
+        <h2 class="font-['Fredoka'] font-bold text-2xl text-indigo-950 mb-1">Portal Clínico Médico</h2>
+        <p class="text-xs text-slate-500 mb-4">Acceso exclusivo para especialistas y monitoreo de biomarcadores</p>
+
+        <!-- Sub-Pestañas Médico: Iniciar Sesión vs Crear Cuenta -->
+        <div class="flex bg-slate-100 p-1 rounded-xl mb-4 text-xs font-bold">
+          <button type="button" id="btnDocTabLogin" class="flex-1 py-1.5 rounded-lg bg-white text-indigo-900 shadow-xs transition-all">
+            Iniciar Sesión
+          </button>
+          <button type="button" id="btnDocTabRegister" class="flex-1 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition-all">
+            Registrar Médico
+          </button>
+        </div>
+
+        <!-- FORMULARIO LOGIN MÉDICO -->
+        <form id="formLoginDoctor" class="space-y-3.5 text-left">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Usuario o Correo Médico</label>
+            <input type="text" id="docUsername" value="" placeholder="Ej: dr.perez" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña</label>
+            <input type="password" id="docPassword" value="" placeholder="Tu contraseña" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+            <div class="flex justify-end mt-1">
+              <button type="button" id="btnForgotDocPass" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-700 underline transition-colors">
+                ¿Olvidaste tu contraseña médica?
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-['Fredoka'] font-bold text-base shadow-lg shadow-indigo-200 active:scale-95 transition-all">
+            🩺 Iniciar Sesión Médica
+          </button>
+        </form>
+
+        <!-- FORMULARIO REGISTRO MÉDICO (NUEVA CUENTA) -->
+        <form id="formRegisterDoctor" class="hidden space-y-3 text-left">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-0.5">Nombre Completo del Especialista</label>
+            <input type="text" id="docRegName" placeholder="Ej: Dra. Sofía Valenzuela" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-0.5">Cédula Profesional</label>
+              <input type="text" id="docRegCedula" placeholder="Ej: 11849204" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-0.5">Nombre de Usuario</label>
+              <input type="text" id="docRegUsername" placeholder="Ej: dra.sofia" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-0.5">Correo Electrónico Médico (Para verificación)</label>
+            <input type="email" id="docRegEmail" placeholder="Ej: dra.sofia@hospital.com" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-0.5">Hospital / Clínica / Institución</label>
+            <input type="text" id="docRegHospital" placeholder="Ej: Hospital Infantil de México" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-0.5">Contraseña</label>
+            <input type="password" id="docRegPassword" placeholder="Crea tu contraseña" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+
+          <!-- TÉRMINOS Y CONDICIONES MÉDICOS -->
+          <div class="bg-indigo-50/60 rounded-2xl p-2.5 border border-indigo-100 text-xs">
+            <label class="flex items-start gap-2 cursor-pointer">
+              <input type="checkbox" id="regDocTerms" required class="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+              <span class="text-slate-600 text-[11px] leading-tight">
+                Acepto los <a href="#" id="linkTermsDocModal" class="text-indigo-600 font-bold underline hover:text-indigo-800">Términos, Responsabilidad y Código Ético Médico</a> en Telemedicina.
+              </span>
+            </label>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-['Fredoka'] font-bold text-sm shadow-lg shadow-indigo-200 active:scale-95 transition-all">
+            ✨ Crear Cuenta Médica
+          </button>
+        </form>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- VISTA 2: ENTORNO EXCLUSIVO DEL NIÑO (BALÚ JUEGA Y RESPIRA)               -->
+  <!-- ========================================================================= -->
+  <section id="viewChild" class="hidden max-w-4xl mx-auto p-4 sm:p-6 flex flex-col items-center">
+    
+    <!-- TARJETA DEL AVATAR (100% AMIGABLE, CERO GRÁFICAS O BIOMARCADORES) -->
+    <div class="w-full bg-white rounded-3xl p-6 sm:p-8 shadow-xl shadow-indigo-100/60 border border-indigo-50 flex flex-col items-center relative overflow-hidden">
+      
+      <!-- Estado Superior Infantil -->
+      <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div class="flex items-center gap-2">
+          <span id="childWelcomeBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 flex items-center gap-1.5 shadow-2xs">
+            <img id="childBadgeAvatarImg" src="perfil/1.png" alt="Avatar" class="w-4 h-4 rounded-full object-cover">
+            <span id="txtChildGreeting">Amigo de Balú</span>
+          </span>
+          <button id="btnChildChangeAvatar" type="button" class="px-2.5 py-1 rounded-full text-xs font-bold bg-pink-100 hover:bg-pink-200 text-pink-800 border border-pink-200 transition-all flex items-center gap-1 shadow-2xs hover:scale-105 active:scale-95 cursor-pointer" title="Cambiar mi foto de perfil">
+            <span>🎨</span> <span>Cambiar Foto</span>
+          </button>
+          <button id="btnChildChangeCompanion" type="button" class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 hover:bg-indigo-200 text-indigo-800 border border-indigo-200 transition-all flex items-center gap-1 shadow-2xs hover:scale-105 active:scale-95 cursor-pointer" title="Elegir a mi compañerito de juegos">
+            <span>🐾</span> <span>Cambiar Compañero</span>
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnChildSOS" type="button" class="px-3.5 py-1.5 rounded-full text-xs font-bold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 transition-all flex items-center gap-1.5 shadow-2xs hover:scale-105 active:scale-95" title="Enviar mensajitos a mis papás dentro de la aplicación">
+            <span>💬</span> <span>Mensajes con Papás</span>
+          </button>
+          <button id="btnChildShowKey" class="px-3.5 py-1.5 rounded-full text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-all flex items-center gap-1.5 shadow-2xs">
+            <span>🔑</span> <span>Mi Clave: <strong id="childBadgeKey" class="font-mono text-indigo-900 font-black">BALU-0000</strong></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TARJETA DE PRÓXIMA CITA MÉDICA DEL NIÑO -->
+      <div id="childAppointmentBanner" class="w-full max-w-lg mb-2 p-3 bg-gradient-to-r from-teal-50 via-emerald-50 to-indigo-50 border border-teal-200 rounded-2xl shadow-xs flex items-center justify-between gap-2.5 transition-all">
+        <div class="flex items-center gap-2.5 text-left">
+          <div class="w-9 h-9 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center text-lg shrink-0 shadow-inner">
+            📅
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span id="badgeChildApptStatus" class="text-[10px] font-black uppercase tracking-wider text-teal-800 bg-teal-200/70 px-2 py-0.5 rounded-md">Tu Próxima Cita</span>
+              <span id="txtChildApptModality" class="text-[10px] font-bold text-slate-500">Teleconsulta con Balú</span>
+            </div>
+            <p id="txtChildApptDateTime" class="text-xs sm:text-sm font-['Fredoka'] font-bold text-slate-900 mt-0.5">
+              Jueves 30 de Octubre a las 4:00 PM
+            </p>
+            <p id="txtChildApptDoctor" class="text-[11px] text-teal-900 font-medium mt-0.5">
+              Con el Dr. Alejandro García • ¡Balú te estará esperando!
+            </p>
+            <p id="txtChildApptNotes" class="text-[10px] text-slate-500 italic hidden mt-0.5"></p>
+          </div>
+        </div>
+        <button id="btnRemindChildAppt" type="button" class="shrink-0 p-2 rounded-xl bg-white text-teal-700 hover:bg-teal-100 border border-teal-200 text-xs font-bold shadow-2xs transition-all hover:scale-105 active:scale-95" title="Balú te recuerda tu cita">
+          <span>🔊</span>
+        </button>
+      </div>
+
+      <!-- DIÁLOGO DEL AVATAR -->
+      <div class="w-full max-w-lg my-2 relative">
+        <div class="bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-200 rounded-3xl p-5 shadow-xs text-center relative speech-bubble">
+          <p id="avatarDialogue" class="text-base sm:text-lg font-['Fredoka'] font-semibold text-indigo-900 transition-opacity duration-300">
+            ¡Hola! Soy Balú 🧸. Tu compañero de juegos. ¡Vamos a jugar juntos! Haz clic en "Vamos a jugar" o "Cuéntame" para empezar.
+          </p>
+          <button id="btnReplayVoice" class="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white text-indigo-700 text-xs font-bold shadow-xs border border-indigo-100 hover:scale-105 transition-all">
+            <span>🔊</span> <span>Escuchar a Balú</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ESCENARIO DEL AVATAR (SVG DINÁMICO) Y NOTA POST-IT CON CINTA -->
+      <div class="w-full max-w-2xl my-2 flex flex-col md:flex-row items-center justify-center gap-5 sm:gap-8">
+
+        <!-- ESCENARIO DEL AVATAR (SVG DINÁMICO) -->
+        <div class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center cursor-pointer shrink-0" id="avatarContainer" title="Haz clic en Balú para que te hable">
+          <div id="avatarHalo" class="absolute inset-0 rounded-full bg-indigo-200/40 blur-2xl transition-all duration-700 pointer-events-none scale-90"></div>
+
+          <svg id="bearSvg" viewBox="0 0 300 300" class="w-full h-full relative z-10 transition-transform duration-700 ease-out origin-center drop-shadow-lg avatar-idle">
+            <!-- VARIANTE 1: BALÚ EL OSITO -->
+            <g id="avatarVariantBear">
+              <!-- Orejas -->
+              <circle cx="90" cy="80" r="34" fill="#a06037" />
+              <circle cx="90" cy="80" r="20" fill="#d29668" />
+              <circle cx="210" cy="80" r="34" fill="#a06037" />
+              <circle cx="210" cy="80" r="20" fill="#d29668" />
+              
+              <!-- Cuerpo (se infla en caso de taquipnea detectada) -->
+              <ellipse id="bearBody" cx="150" cy="210" rx="85" ry="80" fill="#b06c3f" class="transition-all duration-500 ease-out" />
+              <ellipse id="bearBelly" cx="150" cy="215" rx="55" ry="50" fill="#f5caa6" class="avatar-belly transition-all duration-500 ease-out" />
+              
+              <!-- Brazos -->
+              <ellipse id="bearArmLeft" cx="70" cy="200" rx="22" ry="32" fill="#a06037" transform="rotate(25 70 200)" />
+              <ellipse id="bearArmRight" cx="230" cy="200" rx="22" ry="32" fill="#a06037" transform="rotate(-25 230 200)" />
+              
+              <!-- Patas -->
+              <circle cx="95" cy="275" r="25" fill="#a06037" />
+              <circle cx="95" cy="275" r="15" fill="#f5caa6" />
+              <circle cx="205" cy="275" r="25" fill="#a06037" />
+              <circle cx="205" cy="275" r="15" fill="#f5caa6" />
+
+              <!-- Cabeza -->
+              <ellipse id="bearHead" cx="150" cy="130" rx="75" ry="65" fill="#b06c3f" class="transition-all duration-500" />
+              
+              <!-- Mejillas -->
+              <circle id="cheekLeft" cx="98" cy="148" r="14" fill="#f472b6" opacity="0.3" class="avatar-cheek transition-all duration-500" />
+              <circle id="cheekRight" cx="202" cy="148" r="14" fill="#f472b6" opacity="0.3" class="avatar-cheek transition-all duration-500" />
+
+              <!-- Ojos -->
+              <g id="bearEyes" class="avatar-eyes">
+                <ellipse id="eyeLeft" cx="120" cy="120" rx="8" ry="11" fill="#1e1b4b" />
+                <circle id="sparkleLeft" cx="118" cy="116" r="3.5" fill="#ffffff" />
+                <ellipse id="eyeRight" cx="180" cy="120" rx="8" ry="11" fill="#1e1b4b" />
+                <circle id="sparkleRight" cx="178" cy="116" r="3.5" fill="#ffffff" />
+              </g>
+
+              <!-- Hocico -->
+              <ellipse cx="150" cy="146" rx="32" ry="24" fill="#f5caa6" />
+              <path d="M142 136 C145 131, 155 131, 158 136 C159 140, 152 147, 150 148 C148 147, 141 140, 142 136 Z" fill="#312e81" />
+              <path id="bearMouth" d="M142 153 Q150 162 158 153" data-mouth-open="M142 150 Q150 166 158 150" data-mouth-closed="M142 153 Q150 162 158 153" data-mouth-inflated="M143 158 Q150 148 157 158" stroke="#312e81" stroke-width="3" stroke-linecap="round" fill="transparent" class="avatar-mouth transition-all duration-300" />
+
+              <!-- Sudorcito de ansiedad -->
+              <g id="sweatDrops" opacity="0" class="avatar-sweat transition-opacity duration-300">
+                <path d="M75 110 Q70 120 75 125 A6 6 0 0 0 85 120 Q80 110 75 110 Z" fill="#38bdf8" />
+                <path d="M225 105 Q220 115 225 120 A6 6 0 0 0 235 115 Q230 105 225 105 Z" fill="#38bdf8" />
+              </g>
+            </g>
+
+            <!-- VARIANTE 2: PIPO EL PINGÜINO (INSPIRADO EN avatars/pinguino.jpeg) -->
+            <g id="avatarVariantPinguino" class="hidden">
+              <!-- Cuerpo ovalado gordito gris pizarra -->
+              <path d="M150 48 C82 48, 50 110, 54 185 C58 242, 95 268, 150 268 C205 268, 242 242, 246 185 C250 110, 218 48, 150 48 Z" fill="#6b7075" stroke="#2d2a26" stroke-width="6" stroke-linejoin="round" />
+              <!-- Carita y pancita blanca en forma de corazón -->
+              <path d="M150 106 C125 82, 80 96, 86 142 C72 178, 84 252, 150 254 C216 252, 228 178, 214 142 C220 96, 175 82, 150 106 Z" fill="#ffffff" stroke="#2d2a26" stroke-width="5" stroke-linejoin="round" class="avatar-belly transition-all duration-500 ease-out" />
+              <!-- Plumitas sutiles -->
+              <path d="M188 70 Q192 75 196 70 Q200 75 204 70" fill="none" stroke="#2d2a26" stroke-width="3" stroke-linecap="round" opacity="0.5" />
+              <path d="M68 205 Q72 210 76 205 Q80 210 84 205" fill="none" stroke="#2d2a26" stroke-width="3" stroke-linecap="round" opacity="0.5" />
+              <!-- Aletas tiernas levantadas hacia las mejillas -->
+              <path d="M62 155 C85 152, 112 162, 110 176 C108 188, 78 190, 62 178" fill="#6b7075" stroke="#2d2a26" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M238 155 C215 152, 188 162, 190 176 C192 188, 222 190, 238 178" fill="#6b7075" stroke="#2d2a26" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+              <!-- Mejillas rosadas -->
+              <ellipse cx="104" cy="148" rx="11" ry="7" fill="#fca5a5" opacity="0.65" class="avatar-cheek transition-all duration-500" />
+              <ellipse cx="196" cy="148" rx="11" ry="7" fill="#fca5a5" opacity="0.65" class="avatar-cheek transition-all duration-500" />
+              <!-- Ojos -->
+              <g class="avatar-eyes">
+                <circle cx="116" cy="134" r="9.5" fill="#2d2a26" />
+                <circle cx="113" cy="130" r="3" fill="#ffffff" />
+                <circle cx="184" cy="134" r="9.5" fill="#2d2a26" />
+                <circle cx="181" cy="130" r="3" fill="#ffffff" />
+              </g>
+              <!-- Piquito amarillo -->
+              <path d="M138 136 Q150 124 162 136 Q150 144 138 136 Z" fill="#fbbf24" stroke="#2d2a26" stroke-width="4.5" stroke-linejoin="round" />
+              <!-- Boquita expresiva -->
+              <path d="M144 146 Q150 152 156 146" data-mouth-open="M144 145 Q150 158 156 145" data-mouth-closed="M144 146 Q150 152 156 146" data-mouth-inflated="M145 153 Q150 144 155 153" stroke="#2d2a26" stroke-width="3" stroke-linecap="round" fill="transparent" class="avatar-mouth transition-all duration-300" />
+              <!-- Patitas amarillas -->
+              <ellipse cx="108" cy="256" rx="17" ry="21" transform="rotate(-12 108 256)" fill="#fbbf24" stroke="#2d2a26" stroke-width="5.5" />
+              <ellipse cx="192" cy="256" rx="17" ry="21" transform="rotate(12 192 256)" fill="#fbbf24" stroke="#2d2a26" stroke-width="5.5" />
+              <!-- Sudorcito -->
+              <g opacity="0" class="avatar-sweat transition-opacity duration-300">
+                <path d="M62 100 Q57 110 62 115 A6 6 0 0 0 72 110 Q67 100 62 100 Z" fill="#38bdf8" />
+                <path d="M238 100 Q233 110 238 115 A6 6 0 0 0 248 110 Q243 100 238 100 Z" fill="#38bdf8" />
+              </g>
+            </g>
+
+            <!-- VARIANTE 3: PINKY EL PUERQUITO (INSPIRADO EN avatars/puerco.jpeg) -->
+            <g id="avatarVariantPuerco" class="hidden">
+              <!-- Patitas traseras sentadas -->
+              <ellipse cx="92" cy="248" rx="22" ry="18" fill="#fbd0d4" stroke="#231f20" stroke-width="6" />
+              <ellipse cx="208" cy="248" rx="22" ry="18" fill="#fbd0d4" stroke="#231f20" stroke-width="6" />
+              <!-- Cuerpo sentadito -->
+              <ellipse cx="150" cy="222" rx="58" ry="48" fill="#fbd0d4" stroke="#231f20" stroke-width="6" />
+              <ellipse cx="150" cy="226" rx="36" ry="30" fill="#fde7e9" class="avatar-belly transition-all duration-500 ease-out" />
+              <!-- Patitas delanteras -->
+              <path d="M104 205 L104 252 C104 268, 134 268, 134 252 L134 218" fill="#fbd0d4" stroke="#231f20" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M166 218 L166 252 C166 268, 196 268, 196 252 L196 205" fill="#fbd0d4" stroke="#231f20" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+              <!-- Cabeza redonda -->
+              <ellipse cx="150" cy="134" rx="76" ry="62" fill="#fbd0d4" stroke="#231f20" stroke-width="6" />
+              <!-- Orejitas caídas -->
+              <path d="M90 88 C74 68, 52 84, 58 112 C62 126, 78 128, 92 114" fill="#fbd0d4" stroke="#231f20" stroke-width="6" stroke-linejoin="round" />
+              <path d="M210 88 C226 68, 248 84, 242 112 C238 126, 222 128, 208 114" fill="#fbd0d4" stroke="#231f20" stroke-width="6" stroke-linejoin="round" />
+              <!-- Mejillas -->
+              <circle cx="96" cy="150" r="12" fill="#f472b6" opacity="0.35" class="avatar-cheek transition-all duration-500" />
+              <circle cx="204" cy="150" r="12" fill="#f472b6" opacity="0.35" class="avatar-cheek transition-all duration-500" />
+              <!-- Ojos -->
+              <g class="avatar-eyes">
+                <ellipse cx="110" cy="132" rx="8" ry="10.5" fill="#231f20" />
+                <circle cx="107" cy="128" r="2.8" fill="#ffffff" />
+                <ellipse cx="190" cy="132" rx="8" ry="10.5" fill="#231f20" />
+                <circle cx="187" cy="128" r="2.8" fill="#ffffff" />
+              </g>
+              <!-- Trompita coral -->
+              <ellipse cx="150" cy="146" rx="25" ry="17" fill="#f2999d" stroke="#231f20" stroke-width="5.5" />
+              <ellipse cx="141" cy="146" rx="3" ry="5" fill="#231f20" />
+              <ellipse cx="159" cy="146" rx="3" ry="5" fill="#231f20" />
+              <!-- Boquita -->
+              <path d="M142 169 Q150 175 158 169" data-mouth-open="M142 167 Q150 180 158 167" data-mouth-closed="M142 169 Q150 175 158 169" data-mouth-inflated="M144 174 Q150 166 156 174" stroke="#231f20" stroke-width="3.5" stroke-linecap="round" fill="transparent" class="avatar-mouth transition-all duration-300" />
+              <!-- Sudorcito -->
+              <g opacity="0" class="avatar-sweat transition-opacity duration-300">
+                <path d="M62 110 Q57 120 62 125 A6 6 0 0 0 72 120 Q67 110 62 110 Z" fill="#38bdf8" />
+                <path d="M238 110 Q233 120 238 125 A6 6 0 0 0 248 120 Q243 110 238 110 Z" fill="#38bdf8" />
+              </g>
+            </g>
+
+            <!-- VARIANTE 4: RENI LA RANITA (INSPIRADO EN avatars/rana.jpeg) -->
+            <g id="avatarVariantRana" class="hidden">
+              <!-- Patitas traseras dobladas -->
+              <path d="M98 205 C62 190, 56 245, 76 260 L54 270 L78 274 L86 280 L106 264" fill="#6bb045" stroke="#23291e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M202 205 C238 190, 244 245, 224 260 L246 270 L222 274 L214 280 L194 264" fill="#6bb045" stroke="#23291e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+              <!-- Cuerpo sentado -->
+              <ellipse cx="150" cy="218" rx="56" ry="50" fill="#6bb045" stroke="#23291e" stroke-width="6" />
+              <!-- Pancita crema -->
+              <ellipse cx="150" cy="224" rx="35" ry="38" fill="#e7dec0" stroke="#23291e" stroke-width="5" class="avatar-belly transition-all duration-500 ease-out" />
+              <!-- Patitas delanteras -->
+              <path d="M108 195 L100 258 L88 272 M100 258 L102 276 M100 258 L115 272" fill="none" stroke="#23291e" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M192 195 L200 258 L212 272 M200 258 L198 276 M200 258 L185 272" fill="none" stroke="#23291e" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+              <!-- Cabeza con ojos saltones arriba -->
+              <path d="M106 62 C82 62, 68 82, 76 105 C64 128, 72 174, 150 174 C228 174, 236 128, 224 105 C232 82, 218 62, 194 62 C180 62, 170 74, 166 86 C156 83, 144 83, 134 86 C130 74, 120 62, 106 62 Z" fill="#6bb045" stroke="#23291e" stroke-width="6" stroke-linejoin="round" />
+              <!-- Mejillas -->
+              <ellipse cx="96" cy="140" rx="12" ry="8" fill="#f472b6" opacity="0.35" class="avatar-cheek transition-all duration-500" />
+              <ellipse cx="204" cy="140" rx="12" ry="8" fill="#f472b6" opacity="0.35" class="avatar-cheek transition-all duration-500" />
+              <!-- Ojos saltones -->
+              <g class="avatar-eyes">
+                <circle cx="106" cy="86" r="11" fill="#23291e" />
+                <circle cx="102" cy="82" r="3.2" fill="#ffffff" />
+                <circle cx="194" cy="86" r="11" fill="#23291e" />
+                <circle cx="190" cy="82" r="3.2" fill="#ffffff" />
+              </g>
+              <!-- Sonrisa de ranita -->
+              <path d="M132 120 Q150 138 168 120" data-mouth-open="M132 120 Q150 146 168 120" data-mouth-closed="M132 120 Q150 138 168 120" data-mouth-inflated="M138 130 Q150 116 162 130" stroke="#23291e" stroke-width="4.5" stroke-linecap="round" fill="transparent" class="avatar-mouth transition-all duration-300" />
+              <!-- Sudorcito -->
+              <g opacity="0" class="avatar-sweat transition-opacity duration-300">
+                <path d="M58 100 Q53 110 58 115 A6 6 0 0 0 68 110 Q63 100 58 100 Z" fill="#38bdf8" />
+                <path d="M242 100 Q237 110 242 115 A6 6 0 0 0 252 110 Q247 100 242 100 Z" fill="#38bdf8" />
+              </g>
+            </g>
+
+            <!-- VARIANTE 5: MUMU LA VAQUITA (INSPIRADO EN avatars/vaca.jpeg) -->
+            <g id="avatarVariantVaca" class="hidden">
+              <!-- Patitas traseras sentadas -->
+              <ellipse cx="92" cy="242" rx="22" ry="26" fill="#f5f2ea" stroke="#1f1d1b" stroke-width="6" />
+              <ellipse cx="208" cy="242" rx="22" ry="26" fill="#f5f2ea" stroke="#1f1d1b" stroke-width="6" />
+              <!-- Cuerpo crema -->
+              <ellipse cx="150" cy="216" rx="58" ry="50" fill="#f5f2ea" stroke="#1f1d1b" stroke-width="6" />
+              <ellipse cx="150" cy="220" rx="38" ry="34" fill="#ffffff" class="avatar-belly transition-all duration-500 ease-out" />
+              <!-- Manchitas negras en el pecho -->
+              <path d="M108 192 C118 192, 126 204, 118 214 C112 220, 102 214, 104 202 Z" fill="#1f1d1b" />
+              <path d="M174 202 C186 196, 198 210, 188 220 C178 228, 164 216, 174 202 Z" fill="#1f1d1b" />
+              <!-- Pezuñas negras -->
+              <ellipse cx="122" cy="260" rx="20" ry="15" fill="#1f1d1b" />
+              <ellipse cx="178" cy="260" rx="20" ry="15" fill="#1f1d1b" />
+              <line x1="150" y1="230" x2="150" y2="262" stroke="#1f1d1b" stroke-width="5" stroke-linecap="round" />
+              <!-- Cuernitos color caramelo -->
+              <path d="M98 76 C86 50, 102 40, 114 66" fill="#dda262" stroke="#1f1d1b" stroke-width="6" stroke-linejoin="round" />
+              <path d="M202 76 C214 50, 198 40, 186 66" fill="#dda262" stroke="#1f1d1b" stroke-width="6" stroke-linejoin="round" />
+              <!-- Orejitas -->
+              <path d="M84 90 C62 84, 52 98, 62 108 C72 114, 84 110, 88 102" fill="#f5f2ea" stroke="#1f1d1b" stroke-width="6" stroke-linejoin="round" />
+              <path d="M216 90 C238 84, 248 98, 238 108 C228 114, 216 110, 212 102" fill="#1f1d1b" stroke="#1f1d1b" stroke-width="6" stroke-linejoin="round" />
+              <!-- Cabeza redonda -->
+              <ellipse cx="150" cy="126" rx="68" ry="58" fill="#f5f2ea" stroke="#1f1d1b" stroke-width="6" />
+              <!-- Mancha negra en la frente -->
+              <path d="M96 86 C112 72, 134 70, 144 84 C148 98, 128 112, 112 106 C98 102, 92 94, 96 86 Z" fill="#1f1d1b" />
+              <!-- Mejillas -->
+              <circle cx="98" cy="140" r="11" fill="#f472b6" opacity="0.35" class="avatar-cheek transition-all duration-500" />
+              <circle cx="202" cy="140" r="11" fill="#f472b6" opacity="0.35" class="avatar-cheek transition-all duration-500" />
+              <!-- Ojos -->
+              <g class="avatar-eyes">
+                <ellipse cx="118" cy="124" rx="8.5" ry="11" fill="#1f1d1b" />
+                <circle cx="115" cy="120" r="3" fill="#ffffff" />
+                <ellipse cx="182" cy="124" rx="8.5" ry="11" fill="#1f1d1b" />
+                <circle cx="179" cy="120" r="3" fill="#ffffff" />
+              </g>
+              <!-- Hocico ancho rosado-terracota -->
+              <ellipse cx="150" cy="156" rx="54" ry="26" fill="#c98079" stroke="#1f1d1b" stroke-width="6" />
+              <ellipse cx="122" cy="152" rx="5.5" ry="3.5" fill="#1f1d1b" />
+              <ellipse cx="178" cy="152" rx="5.5" ry="3.5" fill="#1f1d1b" />
+              <!-- Boquita -->
+              <path d="M144 166 Q150 172 156 166" data-mouth-open="M143 164 Q150 176 157 164" data-mouth-closed="M144 166 Q150 172 156 166" data-mouth-inflated="M145 170 Q150 163 155 170" stroke="#1f1d1b" stroke-width="3.5" stroke-linecap="round" fill="transparent" class="avatar-mouth transition-all duration-300" />
+              <!-- Sudorcito -->
+              <g opacity="0" class="avatar-sweat transition-opacity duration-300">
+                <path d="M64 102 Q59 112 64 117 A6 6 0 0 0 74 112 Q69 102 64 102 Z" fill="#38bdf8" />
+                <path d="M236 102 Q231 112 236 117 A6 6 0 0 0 246 112 Q241 102 236 102 Z" fill="#38bdf8" />
+              </g>
+            </g>
+          </svg>
+
+          <!-- CÍRCULO PACER DE RESPIRACIÓN GUIADA -->
+          <div id="breathingPacer" class="absolute inset-0 flex flex-col items-center justify-center opacity-0 pointer-events-none transition-all duration-700 z-20">
+            <div id="pacerCircle" class="w-44 h-44 rounded-full border-4 border-indigo-400 bg-indigo-500/10 flex flex-col items-center justify-center backdrop-blur-xs transition-transform duration-1000 ease-in-out">
+              <span id="pacerAction" class="font-['Fredoka'] font-bold text-xl text-indigo-700">INHALA</span>
+              <span id="pacerTimer" class="font-bold text-sm text-indigo-500">4s</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- NOTA POST-IT DE PAPÁ/MAMÁ CON CINTA ADHESIVA -->
+        <div id="containerPostItChild" class="relative w-60 sm:w-64 bg-gradient-to-br from-yellow-100 via-amber-100 to-yellow-200 p-4 pt-5 rounded-2xl shadow-lg border border-amber-300/80 transform rotate-[-2.5deg] hover:rotate-0 transition-all duration-300 shrink-0 text-left">
+          <!-- Cinta adhesiva (washi tape) arriba -->
+          <div class="absolute -top-3 left-1/2 -translate-x-1/2 w-24 h-6 bg-white/75 backdrop-blur-xs border border-white/60 shadow-xs rotate-[1deg] opacity-85 pointer-events-none rounded-xs"></div>
+          
+          <div class="flex items-center justify-between border-b border-amber-300/60 pb-1.5 mb-2">
+            <span class="text-xs font-['Fredoka'] font-bold text-amber-900 flex items-center gap-1.5">
+              <span>📌</span> <span id="postItAuthorTitle">Recadito de Papá/Mamá</span>
+            </span>
+            <span class="text-[9px] font-bold text-amber-700 bg-amber-200/90 px-1.5 py-0.5 rounded-md shadow-2xs">Post-it</span>
+          </div>
+
+          <p id="postItMessageText" class="font-['Fredoka'] text-sm sm:text-base text-amber-950 font-medium leading-snug break-words italic">
+            "¡Te quiero mucho! Estoy muy orgulloso de ti. Recuerda respirar con calma junto a Balú."
+          </p>
+
+          <div class="mt-3 pt-1.5 border-t border-amber-200/80 flex items-center justify-between text-[11px] text-amber-900 font-bold">
+            <span id="postItSignature">Con amor, tu familia ❤️</span>
+            <span id="postItDate" class="text-[9px] text-amber-700/80 font-normal">Hoy</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- CONTROLES INFANTILES DE GROUNDING -->
+      <div class="w-full mt-3 flex flex-col items-center gap-3 max-w-md">
+        
+        <!-- Indicador de Micrófono -->
+        <div id="micIndicator" class="flex items-center gap-2 text-xs font-bold text-slate-500">
+          <div id="micDot" class="w-2.5 h-2.5 rounded-full bg-slate-300 transition-colors"></div>
+          <span id="micText">Micrófono listo. Pulsa "Cuéntame" para hablar.</span>
+          <div id="liveBars" class="hidden flex items-center gap-1 h-4">
+            <span class="w-1 bg-indigo-500 rounded-full bar-anim"></span>
+            <span class="w-1 bg-indigo-500 rounded-full bar-anim delay-100"></span>
+            <span class="w-1 bg-indigo-500 rounded-full bar-anim delay-200"></span>
+            <span class="w-1 bg-indigo-500 rounded-full bar-anim delay-300"></span>
+          </div>
+        </div>
+
+        <!-- Indicador de Micrófono para Celulares -->
+        <div id="mobileMicBadge" class="hidden text-[11px] text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-xl px-3 py-1 font-semibold items-center justify-center gap-1">
+          <span>📱</span>
+          <span>Micrófono para celular habilitado.</span>
+          <button type="button" id="btnHelpMobileMic" class="text-indigo-900 underline ml-1 font-bold hover:text-indigo-950">¿Cómo funciona?</button>
+        </div>
+
+        <!-- BOTONES DE JUEGO -->
+        <div class="flex flex-wrap items-center justify-center gap-3 w-full">
+          <button id="btnGrounding" class="flex-1 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-['Fredoka'] font-bold text-base shadow-lg shadow-indigo-200 flex items-center justify-center gap-2 active:scale-95 transition-all">
+            <span>🌟</span>
+            <span id="btnGroundingText">Vamos a jugar</span>
+          </button>
+
+          <button id="btnRecord" class="flex-1 py-3.5 px-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-['Fredoka'] font-bold text-base shadow-lg shadow-amber-200 flex items-center justify-center gap-2 active:scale-95 transition-all">
+            <span id="recordIcon">🎤</span>
+            <span id="btnRecordText">Cuéntame</span>
+          </button>
+
+          <button id="btnStopBreathingGame" type="button" class="hidden flex-1 py-3.5 px-4 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-['Fredoka'] font-bold text-base shadow-lg shadow-rose-200 flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer">
+            <span>⏹️</span>
+            <span>Parar juego</span>
+          </button>
+          
+          <!-- Input oculto para captura directa en teléfonos móviles sin necesidad de HTTPS -->
+          <input type="file" id="mobileAudioCapture" accept="audio/*" capture="microphone" class="hidden">
+        </div>
+
+        <!-- Barra de progreso para desinflar a Balú -->
+        <div id="deflateProgressContainer" class="w-full hidden mt-2">
+          <div class="flex justify-between items-center text-xs font-bold text-indigo-700 mb-1">
+            <span>🎈 Nivel de aire en Balú:</span>
+            <span id="deflatePercent">100% (Inflado)</span>
+          </div>
+          <div class="w-full h-3 bg-indigo-100 rounded-full overflow-hidden p-0.5">
+            <div id="deflateBar" class="h-full bg-gradient-to-r from-pink-500 to-amber-500 rounded-full transition-all duration-700" style="width: 100%;"></div>
+          </div>
+          <p class="text-center text-xs text-indigo-500 mt-1 font-semibold">
+            Respira suavemente al ritmo del círculo para ayudar a desinflar a Balú.
+          </p>
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- VISTA 4: PORTAL FAMILIAR (INTERFAZ EXCLUSIVA PARA EL PADRE / MADRE)       -->
+  <!-- ========================================================================= -->
+  <section id="viewParent" class="hidden max-w-4xl mx-auto p-4 sm:p-6 flex flex-col items-center">
+    
+    <div class="w-full bg-white rounded-3xl p-6 sm:p-8 shadow-xl shadow-indigo-100/60 border border-indigo-50 flex flex-col relative overflow-hidden">
+      
+      <!-- Encabezado del Portal Familiar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-slate-100">
+        <div class="flex items-center gap-3">
+          <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-3xl shadow-inner">
+            👨‍👩‍👧‍👦
+          </div>
+          <div class="text-left">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 id="txtParentGreeting" class="font-['Fredoka'] font-bold text-2xl text-indigo-950">Portal Familiar</h2>
+              <span id="txtParentRelationshipBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">👨 Padre</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-slate-500 mt-1">
+              <span id="txtParentPhoneDisplay" class="flex items-center gap-1 font-semibold text-slate-600">📱 55-1234-5678</span>
+              <span id="txtParentAddressDisplay" class="flex items-center gap-1 text-slate-500">📍 Av. Universidad 1200, Col. Xoco, CDMX</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btnParentAddNewChild" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-['Fredoka'] font-bold text-xs shadow-md shadow-emerald-200 transition-all flex items-center gap-1.5 active:scale-95">
+            <span>➕</span> <span>Registrar a mi Hijo(a)</span>
+          </button>
+          <button id="btnParentSOS" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs shadow-2xs transition-all flex items-center gap-1.5 active:scale-95" title="Mensajes familiares con mis hijos dentro de la aplicación">
+            <span>💬</span> <span>Mensajes Familiares</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tarjeta informativa de supervisión -->
+      <div class="mt-4 p-4 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-indigo-50 border border-emerald-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-left">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white shadow-xs text-xl flex items-center justify-center shrink-0">
+            🛡️
+          </div>
+          <div>
+            <h4 class="font-bold text-xs text-emerald-950">Supervisión y Acompañamiento Familiar</h4>
+            <p class="text-[11px] text-slate-600 mt-0.5">Aquí puedes ver a tus hijos registrados, su clave única para compartírsela a su pediatra, sus próximas citas y entrar directamente a su espacio con Balú.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Título de Lista de Hijos -->
+      <div class="mt-6 flex items-center justify-between mb-3 w-full">
+        <h3 class="font-['Fredoka'] font-bold text-lg text-indigo-950 flex items-center gap-2">
+          <span>🧸</span> <span>Mis Hijos Registrados</span>
+        </h3>
+        <span id="lblParentChildrenCount" class="text-xs font-bold text-slate-400">1 hijo registrado</span>
+      </div>
+
+      <!-- Contenedor dinámico de Tarjetas de Hijos -->
+      <div id="parentChildrenListContainer" class="w-full space-y-3.5">
+        <!-- Se llena con renderParentChildrenList() -->
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- VISTA 3: PORTAL CLÍNICO DEL MÉDICO (HISTORIAL Y BIOMARCADORES)          -->
+  <!-- ========================================================================= -->
+  <section id="viewDoctor" class="hidden max-w-6xl mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    
+    <!-- COLUMNA IZQUIERDA: LISTA DE PACIENTES ASIGNADOS (4 Cols) -->
+    <div class="lg:col-span-4 flex flex-col gap-4">
+      <div class="bg-white rounded-3xl p-5 shadow-xl shadow-indigo-100/50 border border-indigo-50">
+        
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xl">📋</span>
+            <div>
+              <h2 class="font-['Fredoka'] font-bold text-base text-indigo-950">Mis Pacientes</h2>
+              <p class="text-[11px] text-slate-400">Niños bajo monitoreo clínico</p>
+            </div>
+          </div>
+          <button id="btnOpenPairModal" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition-all flex items-center gap-1" title="Vincular un nuevo niño mediante su Clave Única">
+            <span>➕</span> <span>Concatenar</span>
+          </button>
+        </div>
+
+        <!-- BUSCADOR -->
+        <input type="text" id="inputSearchPatient" placeholder="Buscar paciente..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 mb-3 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+
+        <!-- LISTA DINÁMICA DE PACIENTES -->
+        <div id="doctorPatientList" class="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+          <!-- Se llena dinámicamente -->
+        </div>
+
+        <!-- BARRA DE RESPALDO Y SEGURIDAD DE DATOS -->
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 mt-3">
+          <button id="btnExportBackup" class="flex-1 py-2 px-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs" title="Descargar copia de seguridad en archivo .json">
+            <span>💾</span> <span>Respaldar (.json)</span>
+          </button>
+          <button id="btnImportBackup" class="flex-1 py-2 px-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs" title="Restaurar datos desde un archivo .json previo">
+            <span>📂</span> <span>Restaurar</span>
+          </button>
+          <input type="file" id="fileInputBackup" accept=".json" class="hidden">
+        </div>
+
+        <button id="btnOpenDocTermsFromPortal" type="button" class="w-full mt-2.5 py-1.5 px-2 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs">
+          <span>📜</span> <span>Términos y Responsabilidad Médica</span>
+        </button>
+
+      </div>
+
+      <!-- INFORME DE ACTIVIDAD DEL SISTEMA -->
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-indigo-50 text-xs text-slate-500">
+        <h3 class="font-['Fredoka'] font-bold text-sm text-indigo-950 mb-2 flex items-center gap-1.5">
+          <span>🔔</span> Registro de Telemetría
+        </h3>
+        <div id="sessionLog" class="max-h-32 overflow-y-auto space-y-1.5 font-mono text-[11px]">
+          <div class="p-1.5 rounded bg-slate-50">Esperando selección de paciente...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUMNA DERECHA: EXPEDIENTE, BIOMARCADORES Y GRÁFICAS (8 Cols) -->
+    <div class="lg:col-span-8 flex flex-col gap-5">
+      
+      <!-- DETALLES DEL PACIENTE SELECCIONADO -->
+      <div class="bg-white rounded-3xl p-6 shadow-xl shadow-indigo-100/50 border border-indigo-50">
+        
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="docPatientName" class="font-['Fredoka'] font-bold text-2xl text-indigo-950">Selecciona un paciente</h2>
+              <span id="docPatientRiskBadge" class="hidden text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700">Normal</span>
+            </div>
+            <p id="docPatientMeta" class="text-xs text-slate-400 mt-0.5">ID: -- • Edad: -- • Consentimiento firmado</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <!-- Selector de Sesiones Históricas -->
+            <label class="text-xs font-bold text-slate-600">Sesión:</label>
+            <select id="selectPatientSession" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1 text-xs font-semibold text-slate-700 focus:outline-none">
+              <option value="">Sin sesiones previas</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- KPIS MÉDICOS DEL PACIENTE -->
+        <div class="grid grid-cols-3 gap-3 my-4">
+          <div class="bg-indigo-50/60 rounded-2xl p-3 border border-indigo-100">
+            <span class="text-[11px] font-semibold text-indigo-600 block">Frecuencia Respiratoria</span>
+            <div class="flex items-baseline gap-1 mt-0.5">
+              <span id="metricRPM" class="font-['Fredoka'] font-bold text-2xl text-indigo-950">--</span>
+              <span class="text-xs text-indigo-400 font-bold">RPM</span>
+            </div>
+            <span id="metricHz" class="text-[10px] text-indigo-500 block">Equiv: -- Hz</span>
+          </div>
+
+          <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100" id="cardEstadoClinico">
+            <span class="text-[11px] font-semibold text-slate-500 block">Estado Fisiológico</span>
+            <span id="metricDiagnostico" class="font-['Fredoka'] font-bold text-sm text-slate-700 block mt-1">Sin datos</span>
+            <span class="text-[10px] text-slate-400 block mt-0.5">Rango: 18 a 30 RPM</span>
+          </div>
+
+          <div class="bg-purple-50/60 rounded-2xl p-3 border border-purple-100">
+            <span class="text-[11px] font-semibold text-purple-600 block">Sesiones Registradas</span>
+            <span id="metricTotalSessions" class="font-['Fredoka'] font-bold text-2xl text-purple-950 block mt-0.5">0</span>
+            <span id="metricDuration" class="text-[10px] text-purple-500 block">Duración: 0.0s</span>
+          </div>
+        </div>
+
+        <!-- GRÁFICA DE ENVOLVENTE Y PICOS RESPIRATORIOS (LIBROSA / BUTTERWORTH) -->
+        <div class="mt-4">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-600 mb-1">
+            <span>Envolvente Respiratoria & Picos Detectados</span>
+            <span class="text-[10px] text-slate-400">Filtro Butterworth 0.4 Hz (Fase Cero)</span>
+          </div>
+          <div class="w-full h-44 bg-slate-900 rounded-2xl p-2 relative flex items-center justify-center">
+            <canvas id="chartEnvelope" class="w-full h-full"></canvas>
+            <div id="chartPlaceholder" class="text-slate-500 text-xs text-center flex flex-col items-center gap-1">
+              <span>📈</span>
+              <span>Selecciona un paciente y sesión para visualizar la envolvente</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- GRÁFICA WAVEFORM -->
+        <div class="mt-4">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-600 mb-1">
+            <span>Forma de Onda Acústica (Waveform)</span>
+            <span class="text-[10px] text-slate-400">Muestras de Audio Registradas</span>
+          </div>
+          <div class="w-full h-20 bg-slate-950 rounded-2xl p-2 relative flex items-center justify-center">
+            <canvas id="chartWaveform" class="w-full h-full"></canvas>
+            <div id="wavePlaceholder" class="text-slate-600 text-xs text-center">
+              Sin datos de onda
+            </div>
+          </div>
+        </div>
+
+        <!-- NOTAS CLÍNICAS DEL MÉDICO -->
+        <div class="mt-5 pt-4 border-t border-slate-100">
+          <label class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+            <span>📝 Notas de Consulta / Observaciones Clínicas:</span>
+            <span id="lblNotesSaved" class="text-[10px] text-emerald-600 font-bold hidden">¡Nota guardada!</span>
+          </label>
+          <textarea id="txtClinicalNotes" rows="2" placeholder="Escribe observaciones para este paciente o recomendaciones para los padres..." class="w-full p-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-300"></textarea>
+          <div class="flex justify-end mt-1.5">
+            <button id="btnSaveNotes" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-all shadow-xs">
+              Guardar Nota
+            </button>
+          </div>
+        </div>
+
+        <!-- AGENDAR PRÓXIMAS CITAS (TELEMEDICINA Y SEGUIMIENTO) -->
+        <div class="mt-5 pt-4 border-t border-slate-100">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <span>📅</span> <span>Agendar Próxima Cita con este Paciente:</span>
+            </label>
+            <span id="lblAppointmentSaved" class="text-[10px] text-emerald-600 font-bold hidden">¡Cita agendada con éxito!</span>
+          </div>
+
+          <!-- Tarjeta de cita actual programada -->
+          <div id="boxCurrentPatientAppointment" class="mb-3 p-3 bg-teal-50/70 rounded-2xl border border-teal-200 text-xs text-teal-950 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+            <div>
+              <strong class="text-teal-900 block text-xs" id="txtCurrentApptTitle">📅 Sin cita programada</strong>
+              <span class="text-[11px] text-teal-800" id="txtCurrentApptDetails">Selecciona una fecha y hora abajo para agendar la siguiente consulta.</span>
+            </div>
+            <button id="btnCancelAppointment" type="button" class="hidden shrink-0 px-2.5 py-1 rounded-xl bg-white text-rose-600 hover:bg-rose-50 border border-rose-200 text-[11px] font-bold transition-all shadow-2xs">
+              Cancelar Cita
+            </button>
+          </div>
+
+          <!-- Formulario para Agendar / Reprogramar Cita -->
+          <form id="formScheduleAppointment" class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200/80">
+            <div class="sm:col-span-4">
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Fecha de la Cita</label>
+              <input type="date" id="inputApptDate" required class="w-full px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300">
+            </div>
+
+            <div class="sm:col-span-3">
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Hora</label>
+              <input type="time" id="inputApptTime" required class="w-full px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300">
+            </div>
+
+            <div class="sm:col-span-5">
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Modalidad / Tipo de Cita</label>
+              <select id="inputApptType" class="w-full px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300">
+                <option value="Teleconsulta de Seguimiento con Balú">Teleconsulta con Balú (Online)</option>
+                <option value="Revisión Respiratoria y Biofeedback">Revisión Respiratoria y Biofeedback</option>
+                <option value="Consulta Presencial en Hospital/Consultorio">Consulta Presencial en Hospital/Consultorio</option>
+                <option value="Evaluación de Estrés y Respiración">Evaluación de Estrés y Respiración</option>
+              </select>
+            </div>
+
+            <div class="sm:col-span-9">
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Indicaciones para el niño y papás (Opcional):</label>
+              <input type="text" id="inputApptNotes" placeholder="Ej: Realizar 2 juegos de respiración antes de conectarse..." class="w-full px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300">
+            </div>
+
+            <div class="sm:col-span-3 flex items-end">
+              <button type="submit" id="btnSubmitAppointment" class="w-full py-1.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-all shadow-xs flex items-center justify-center gap-1">
+                <span>🗓️</span> <span>Agendar Cita</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- PIE DE PÁGINA: AVISO CLÍNICO DE TELEMEDICINA Y LÍNEAS DE EMERGENCIA       -->
+  <!-- ========================================================================= -->
+  <footer class="w-full max-w-6xl mx-auto px-4 py-6 mt-8 border-t border-slate-200/80 text-center text-xs text-slate-500">
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white/70 backdrop-blur-xs p-4 rounded-2xl border border-slate-100 shadow-2xs">
+      <div class="flex items-center gap-2 text-left">
+        <span class="text-xl">🩺</span>
+        <p class="text-[11px] leading-relaxed text-slate-600 max-w-2xl">
+          <strong>Aviso de Telemedicina y Seguridad Clínica:</strong> Balú Calma es una plataforma lúdica de biofeedback y apoyo en autorregulación respiratoria pediátrica. <strong>No sustituye la atención hospitalaria de urgencias ni la consulta médica presencial.</strong> Ante cualquier situación de riesgo vital o emergencia, acude de inmediato al centro de salud u hospital más cercano o llama al <strong>911</strong>.
+        </p>
+      </div>
+      <button id="btnFooterEmergency" type="button" class="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs flex items-center gap-1.5 transition-all shadow-2xs">
+        <span>💬</span> <span>Mensajes Familiares</span>
+      </button>
+    </div>
+    <div class="mt-2 text-[10px] text-slate-400 flex flex-wrap items-center justify-center gap-2">
+      <span>Balú Calma Pediátrica • Telemonitoreo Bioacústico • En apego a los lineamientos de salud infantil y telemedicina en México</span>
+      <span>•</span>
+      <button id="btnFooterTermsChild" type="button" class="underline hover:text-indigo-600 transition-colors">Términos Pediátricos</button>
+      <span>•</span>
+      <button id="btnFooterTermsDoc" type="button" class="underline hover:text-indigo-600 transition-colors">Términos Médicos</button>
+    </div>
+  </footer>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: CLAVE ÚNICA DEL NIÑO PARA EL DOCTOR                                -->
+  <!-- ========================================================================= -->
+  <div id="modalChildKey" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl border border-indigo-50 relative animate-in fade-in zoom-in duration-200">
+      <button id="btnCloseChildKey" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-xl font-bold">✕</button>
+      
+      <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 mx-auto flex items-center justify-center text-3xl mb-3 shadow-inner">
+        🔑
+      </div>
+      <h3 class="font-['Fredoka'] font-bold text-2xl text-indigo-950 mb-1">Tu Clave Única</h3>
+      <p class="text-xs text-slate-500 mb-4">Proporciona esta clave a tu médico para que pueda vincularte y monitorear tus sesiones con Balú.</p>
+
+      <!-- CÓDIGO ALFANUMÉRICO DE EMPAREJAMIENTO -->
+      <div class="bg-indigo-50 rounded-2xl p-4 border border-indigo-100 mb-5">
+        <span class="text-[11px] font-bold text-indigo-500 uppercase block tracking-wider mb-1">Clave de Conexión:</span>
+        <span id="txtPairingCode" class="font-mono font-black text-3xl text-indigo-900 tracking-widest select-all">BALU-0000</span>
+      </div>
+
+      <button id="btnDismissChildKey" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition-all">
+        ¡Entendido! Volver a jugar
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: DOCTOR VINCULA / CONCATENA UN NUEVO NIÑO CON CLAVE                  -->
+  <!-- ========================================================================= -->
+  <div id="modalDoctorPair" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl border border-indigo-50 relative animate-in fade-in zoom-in duration-200">
+      <button id="btnCloseDoctorPair" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-xl font-bold">✕</button>
+      
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-2xl shadow-inner">
+          🔑
+        </div>
+        <div>
+          <h3 class="font-['Fredoka'] font-bold text-xl text-indigo-950">Concatenar Nuevo Paciente</h3>
+          <p class="text-xs text-slate-400">Ingresa la clave única del niño para vincular su expediente</p>
+        </div>
+      </div>
+
+      <div class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Clave Única del Niño (ej: BALU-8421):</label>
+          <input type="text" id="inputPairCode" placeholder="BALU-XXXX" autofocus class="w-full px-4 py-3 uppercase font-mono tracking-widest text-base font-bold rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Edad Real del Paciente (años):</label>
+          <input type="number" id="inputPairChildAge" min="1" max="17" placeholder="Ej: 8" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          <input type="hidden" id="inputPairChildName" value="">
+        </div>
+
+        <div id="doctorPairError" class="hidden p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs font-bold text-rose-700"></div>
+
+        <div class="p-3 bg-indigo-50/70 rounded-xl border border-indigo-100 text-xs text-indigo-900 leading-relaxed">
+          💡 La clave única y la edad deben coincidir con un paciente registrado previamente dentro de la aplicación. De lo contrario, se indicará <strong>usuario no encontrado</strong>.
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button type="button" id="btnCancelDoctorPair" class="flex-1 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 font-bold text-xs transition-all">
+            Cancelar
+          </button>
+          <button type="button" id="btnSubmitPair" class="flex-2 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition-all">
+            Validar y Vincular Paciente
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: TÉRMINOS Y CONDICIONES PEDIÁTRICOS                                 -->
+  <!-- ========================================================================= -->
+  <div id="modalTerms" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-indigo-50 relative max-h-[85vh] flex flex-col">
+      <h3 class="font-['Fredoka'] font-bold text-lg text-indigo-950 mb-2">Términos, Condiciones y Consentimiento</h3>
+      <div class="text-xs text-slate-600 space-y-2 overflow-y-auto pr-1 flex-1 leading-relaxed">
+        <p><strong>1. Propósito Clínico y Lúdico:</strong> Balú Calma es una herramienta de telemedicina pediátrica diseñada para niños de 5 a 12 años, cuyo fin es apoyar en la regulación del estrés y la detección preventiva de taquipnea mediante ejercicios guiados de respiración.</p>
+        <p><strong>2. Tratamiento de Datos Acústicos:</strong> El procesamiento de audio se realiza exclusivamente para estimar la frecuencia respiratoria (RPM). Las muestras no se comercializan y permanecen bajo supervisión médica.</p>
+        <p><strong>3. Consentimiento Parental:</strong> Al utilizar la plataforma, el padre, madre o tutor legal autoriza la participación del menor en las dinámicas de juego guiadas y el intercambio de telemetría con su médico tratante.</p>
+        <p><strong>4. Aviso de Telemedicina y Urgencias Médicas:</strong> Balú Calma es un sistema de apoyo preventivo y biofeedback acústico complementario; no sustituye la valoración médica presencial, diagnóstico clínico ni servicios hospitalarios de urgencia. Ante una emergencia de salud o asfixia, comunícate de inmediato al 911 o acude al hospital más cercano.</p>
+      </div>
+      <button id="btnCloseTermsModal" class="mt-4 w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-all">
+        Entendido y Acepto
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: TÉRMINOS Y CONDICIONES PARA EL MÉDICO                              -->
+  <!-- ========================================================================= -->
+  <div id="modalDocTerms" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-indigo-100 relative max-h-[85vh] flex flex-col animate-in fade-in zoom-in duration-200">
+      
+      <!-- Cabecera -->
+      <div class="flex items-center gap-3 mb-3 pb-3 border-b border-indigo-100">
+        <div class="w-11 h-11 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-2xl shadow-inner">
+          🩺
+        </div>
+        <div>
+          <h3 class="font-['Fredoka'] font-bold text-lg text-indigo-950">Términos, Responsabilidad y Código Ético Médico</h3>
+          <p class="text-[11px] text-slate-400">Normativa para profesionales de la salud en Balú Calma</p>
+        </div>
+      </div>
+
+      <!-- Texto de Términos -->
+      <div class="text-xs text-slate-600 space-y-3 overflow-y-auto pr-1.5 flex-1 leading-relaxed">
+        <div class="p-2.5 bg-indigo-50/70 rounded-xl border border-indigo-100">
+          <p><strong>1. Responsabilidad y Autonomía Clínica:</strong> Balú Calma es un dispositivo digital lúdico de biofeedback y apoyo complementario en la monitorización de la frecuencia respiratoria (RPM). La plataforma no sustituye el juicio clínico ni la responsabilidad profesional; el médico tratante es el único facultado para emitir diagnósticos y definir esquemas terapéuticos para el menor.</p>
+        </div>
+
+        <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+          <p><strong>2. Confidencialidad y Custodia de Datos (NOM-004 / LFPDPPP):</strong> El profesional de salud se compromete a salvaguardar el secreto médico y la confidencialidad de la telemetría acústica, notas de consulta y datos personales del menor y sus tutores, utilizándolos con fines estrictamente clínicos y preventivos.</p>
+        </div>
+
+        <div class="p-2.5 bg-amber-50/80 rounded-xl border border-amber-200 text-amber-950">
+          <p><strong>3. Criterio de Canalización Urgente (Referencia Hospitalaria):</strong> El médico reconoce que ante signos clínicos de alarma (asfixia, estridor laríngeo, cianosis labial o tiraje intercostal), el paciente no debe permanecer en telemonitoreo y debe ser derivado de inmediato a un servicio hospitalario de urgencias o activar el protocolo 911.</p>
+        </div>
+
+        <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+          <p><strong>4. Validez de Cédula y Consentimiento Parental:</strong> El médico declara bajo protesta de decir verdad que cuenta con título y Cédula Profesional legalmente expedida para el ejercicio médico o psicológico pediátrico, y que vinculará únicamente expedientes que cuenten con la autorización de los tutores legales.</p>
+        </div>
+
+        <div class="p-2.5 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-950">
+          <p><strong>5. Teleconsultas y Agenda de Seguimiento:</strong> Al agendar citas o teleconsultas en el sistema, el médico asume el compromiso de puntualidad, respeto a los derechos del paciente pediátrico y registro oportuno de las observaciones en el expediente electrónico.</p>
+        </div>
+      </div>
+
+      <!-- Botón de Aceptación -->
+      <div class="pt-3 border-t border-slate-100 flex gap-2">
+        <button id="btnCloseDocTermsModal" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-all shadow-md">
+          Acepto los Términos y Compromiso Médico
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: GUÍA DE MICRÓFONO EN VIVO EN CELULAR                               -->
+  <!-- ========================================================================= -->
+  <div id="modalMobileMicHelp" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl border border-indigo-50 relative animate-in fade-in zoom-in duration-200">
+      <button id="btnCloseMobileMicHelp" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-xl font-bold">✕</button>
+      
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-2xl shadow-inner">
+          🎤
+        </div>
+        <div>
+          <h3 class="font-['Fredoka'] font-bold text-lg text-indigo-950">Micrófono en Celulares</h3>
+          <p class="text-xs text-slate-400">Dos formas de hablar con Balú en tu teléfono</p>
+        </div>
+      </div>
+
+      <div class="space-y-3 text-xs text-slate-600">
+        <div class="p-3 bg-emerald-50 rounded-2xl border border-emerald-200">
+          <strong class="text-emerald-800 font-bold block mb-1">✅ Opción 1: Automático (Ya está listo)</strong>
+          <span>Al pulsar <strong>"Cuéntame"</strong>, tu celular abrirá de inmediato la grabadora de voz nativa. Habla, presiona aceptar y Balú procesará tu respiración al instante.</span>
+        </div>
+
+        <div class="p-3 bg-indigo-50 rounded-2xl border border-indigo-200">
+          <strong class="text-indigo-900 font-bold block mb-1">⚡ Opción 2: Micrófono en Vivo Continuo (Chrome Android)</strong>
+          <span class="block mb-1">Si deseas que el micrófono escuche en tiempo real directamente en la página web:</span>
+          <ol class="list-decimal list-inside space-y-1 text-slate-700 mt-1">
+            <li>Abre una nueva pestaña en Chrome y entra a: <br><code class="bg-indigo-100 px-1.5 py-0.5 rounded font-mono text-[10px] select-all">chrome://flags/#unsafely-treat-insecure-origin-as-secure</code></li>
+            <li>En la casilla escribe la dirección IP de Balú: <br><code id="txtMobileHelpUrl" class="bg-indigo-100 px-1.5 py-0.5 rounded font-mono text-[10px] select-all font-bold text-indigo-800">http://localhost:5000</code></li>
+            <li>Cambia el selector a <strong>"Enabled"</strong> y pulsa el botón <strong>"Relaunch"</strong>.</li>
+          </ol>
+        </div>
+      </div>
+
+      <button id="btnDismissMobileMicHelp" class="mt-4 w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition-all">
+        ¡Entendido! Volver al juego
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: MENSAJERÍA FAMILIAR SEGURA (COMUNICACIÓN DENTRO DE LA APLICACIÓN) -->
+  <!-- ========================================================================= -->
+  <div id="modalEmergencySOS" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-emerald-100 flex flex-col h-[85vh] max-h-[640px] overflow-hidden animate-in fade-in zoom-in duration-200 text-left">
+      
+      <!-- Cabecera del Chat tipo WhatsApp -->
+      <div class="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white px-5 py-3.5 flex items-center justify-between shadow-xs shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-xl border border-white/30 shrink-0">
+            💬
+          </div>
+          <div>
+            <h3 id="txtChatCounterpartName" class="font-['Fredoka'] font-bold text-base sm:text-lg leading-tight">Chat Familiar Seguro</h3>
+            <p id="txtChatStatusSubtitle" class="text-[11px] text-emerald-100 flex items-center gap-1.5 mt-0.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+              <span>Comunicación directa sin salir de la plataforma</span>
+            </p>
+          </div>
+        </div>
+        <button id="btnCloseEmergencySOS" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold flex items-center justify-center transition-all text-sm">✕</button>
+      </div>
+
+      <!-- Historial de Mensajes -->
+      <div id="chatMessagesList" class="flex-1 overflow-y-auto p-4 space-y-3 bg-[#f8fafc] text-xs">
+        <!-- Burbujas de chat se inyectan dinámicamente -->
+      </div>
+
+      <!-- Sugerencias rápidas de mensajes con un toque -->
+      <div id="chatQuickPhrasesContainer" class="flex items-center gap-1.5 overflow-x-auto py-2 px-3 bg-white border-t border-slate-100 shrink-0">
+        <!-- Botones rápidos según rol -->
+      </div>
+
+      <!-- Barra de Envío de Mensajes -->
+      <form id="formFamilyChat" class="p-2.5 sm:p-3 bg-slate-100 border-t border-slate-200 flex items-center gap-2 shrink-0">
+        <input type="text" id="inputFamilyChatMessage" required placeholder="Escribe un mensaje aquí..." autocomplete="off" class="flex-1 px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-inner">
+        <button type="submit" id="btnSendFamilyChatMessage" class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-['Fredoka'] font-bold text-xs sm:text-sm shadow-md transition-all flex items-center gap-1 shrink-0">
+          <span>Enviar</span> <span>➤</span>
+        </button>
+      </form>
+
+      <!-- Elementos preservados para compatibilidad de variables DOM -->
+      <div class="hidden">
+        <button id="btnDismissEmergencySOS" type="button"></button>
+        <span id="sosParentPhoneDisplay"></span>
+        <a id="btnCallParent" href="#"></a>
+        <a id="btnWhatsappParent" href="#"></a>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: ESCRIBIR POST-IT DE PAPÁ/MAMÁ PARA EL OSITO BALÚ                  -->
+  <!-- ========================================================================= -->
+  <div id="modalEditPostIt" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl border border-amber-200 relative animate-in fade-in zoom-in duration-200 text-left">
+      <button id="btnCloseEditPostIt" type="button" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-xl font-bold">✕</button>
+
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-2xl shadow-inner">
+          📌
+        </div>
+        <div>
+          <h3 class="font-['Fredoka'] font-bold text-xl text-indigo-950">Nota Post-it para Balú</h3>
+          <p class="text-xs text-slate-400">Recadito cariñoso que verá tu hijo pegado junto al osito</p>
+        </div>
+      </div>
+
+      <form id="formEditPostIt" class="space-y-3.5">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-bold text-slate-700">Mensaje para <span id="lblPostItTargetChild" class="text-emerald-700 font-bold">tu hijo(a)</span>:</label>
+            <span id="lblPostItCharCount" class="text-[10px] text-slate-400">0/120</span>
+          </div>
+          <textarea id="inputPostItText" maxlength="120" rows="3" required placeholder="Ej: ¡Te amo mucho mi vida! Eres muy fuerte y valiente. Recuerda respirar con calma junto a Balú." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400 resize-none font-medium"></textarea>
+        </div>
+
+        <!-- Sugerencias rápidas de recaditos cariñosos -->
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 mb-1.5">Sugerencias rápidas para pegar:</label>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <button type="button" class="btn-postit-chip px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-medium transition-all">
+              ❤️ ¡Te amo mucho, tú puedes!
+            </button>
+            <button type="button" class="btn-postit-chip px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-medium transition-all">
+              🧸 Respira con Balú, eres muy valiente
+            </button>
+            <button type="button" class="btn-postit-chip px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-medium transition-all">
+              🍦 ¡Al terminar vamos por un helado!
+            </button>
+            <button type="button" class="btn-postit-chip px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-medium transition-all">
+              🤗 Aquí estoy contigo, todo está bien
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button type="button" id="btnCancelEditPostIt" class="flex-1 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 font-bold text-xs transition-all">
+            Cancelar
+          </button>
+          <button type="submit" id="btnSavePostIt" class="flex-2 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-['Fredoka'] font-bold text-sm shadow-md transition-all active:scale-95">
+            📌 Pegar Post-it en su Pantalla
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: RECUPERAR CONTRASEÑA DEL NIÑO                                      -->
+  <!-- ========================================================================= -->
+  <div id="modalRecoverChild" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl border border-amber-100 relative animate-in fade-in zoom-in duration-200">
+      <button id="btnCloseRecoverChild" type="button" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-xl font-bold">✕</button>
+
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-2xl shadow-inner">
+          🧸
+        </div>
+        <div>
+          <h3 class="font-['Fredoka'] font-bold text-xl text-indigo-950">Recuperar Contraseña</h3>
+          <p class="text-xs text-slate-400">Verificación mediante el correo de tu tutor</p>
+        </div>
+      </div>
+
+      <!-- Formulario de Búsqueda de Cuenta Infantil -->
+      <form id="formRecoverChildSearch" class="space-y-3 text-left">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nombre registrado del niño(a)</label>
+          <input type="text" id="inputRecoverChildName" required placeholder="Ej: Mateo García" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Correo Electrónico del Tutor (o Teléfono / Clave)</label>
+          <input type="text" id="inputRecoverChildPhoneOrCode" required placeholder="Ej: carlos.garcia@email.com o teléfono" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+        </div>
+
+        <div id="recoverChildError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl font-semibold"></div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-['Fredoka'] font-bold text-sm shadow-md transition-all active:scale-95">
+          📨 Enviar Código al Correo del Tutor
+        </button>
+      </form>
+
+      <!-- Resultado cuando se encuentra la cuenta y se envía el código -->
+      <div id="recoverChildResult" class="hidden space-y-3 pt-3 mt-3 border-t border-slate-100 text-left">
+        <div class="p-3 bg-amber-50 rounded-2xl border border-amber-200 text-xs">
+          <span class="text-amber-800 block text-[11px] font-bold">¡Cuenta encontrada! Código enviado a tu tutor 📬</span>
+          <strong id="txtRecoverChildFoundName" class="text-slate-900 font-bold block text-sm mt-0.5">Mateo García</strong>
+          
+          <!-- Simulación de bandeja de correo del tutor -->
+          <div class="mt-2.5 bg-white p-2.5 rounded-xl border border-amber-200/80">
+            <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
+              <span>Bandeja de tu tutor: <strong id="txtRecoverChildParentEmail" class="text-slate-700">tutor@email.com</strong></span>
+              <span class="text-amber-600 font-bold">Recibido</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500 text-[11px]">Código de 6 dígitos:</span>
+              <strong id="txtRecoverChildSimulatedCode" class="font-mono text-base text-amber-700 font-black tracking-widest">123456</strong>
+            </div>
+            <button type="button" id="btnAutofillChildCode" class="mt-1.5 w-full text-[10px] font-bold text-amber-800 bg-amber-100/70 hover:bg-amber-200/80 py-1 rounded-lg transition-all text-center">
+              📋 Autocompletar código del tutor
+            </button>
+          </div>
+
+          <div class="mt-2 flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border border-amber-100">
+            <span class="text-slate-500 text-[10px]">Contraseña anterior:</span>
+            <strong id="txtRecoverChildCurrentPass" class="font-mono text-xs text-slate-500 tracking-wider">••••</strong>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">1. Código de 6 dígitos recibido por tu tutor</label>
+          <input type="text" id="inputRecoverChildVerificationCode" maxlength="6" placeholder="000000" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-black font-mono tracking-widest text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400 bg-slate-50 text-center">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">2. Tu nueva contraseña secreta</label>
+          <input type="password" id="inputRecoverChildNewPass" placeholder="Escribe tu nueva contraseña secreta" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+        </div>
+
+        <div id="recoverChildCodeError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl font-semibold"></div>
+
+        <div class="flex gap-2 pt-1">
+          <button type="button" id="btnRecoverChildApplyAndLogin" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-pink-500 hover:from-amber-600 hover:to-pink-600 text-white font-['Fredoka'] font-bold text-xs shadow-md transition-all active:scale-95">
+            ✨ Verificar Código, Cambiar Contraseña y Jugar
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: RECUPERAR CONTRASEÑA DEL MÉDICO                                    -->
+  <!-- ========================================================================= -->
+  <div id="modalRecoverDoctor" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl border border-indigo-100 relative animate-in fade-in zoom-in duration-200">
+      <button id="btnCloseRecoverDoctor" type="button" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-xl font-bold">✕</button>
+
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-2xl shadow-inner">
+          🩺
+        </div>
+        <div>
+          <h3 class="font-['Fredoka'] font-bold text-xl text-indigo-950">Recuperación Médica</h3>
+          <p class="text-xs text-slate-400">Código de verificación enviado a tu correo médico</p>
+        </div>
+      </div>
+
+      <!-- Formulario de Búsqueda de Médico -->
+      <form id="formRecoverDocSearch" class="space-y-3 text-left">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Correo Electrónico Médico o Usuario</label>
+          <input type="text" id="inputRecoverDocUsername" required placeholder="Ej: dra.sofia@hospital.com o dra.sofia" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Cédula Profesional o Nombre Completo</label>
+          <input type="text" id="inputRecoverDocCedulaOrName" required placeholder="Ej: 11849204 o Dra. Sofía Valenzuela" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+        </div>
+
+        <div id="recoverDocError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl font-semibold"></div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-['Fredoka'] font-bold text-sm shadow-md transition-all active:scale-95">
+          📨 Enviar Código a mi Correo Médico
+        </button>
+      </form>
+
+      <!-- Resultado cuando se valida el médico y se envía el código -->
+      <div id="recoverDocResult" class="hidden space-y-3 pt-3 mt-3 border-t border-slate-100 text-left">
+        <div class="p-3 bg-indigo-50 rounded-2xl border border-indigo-200 text-xs">
+          <span class="text-indigo-800 block text-[11px] font-bold">Identidad verificada exitosamente 🩺</span>
+          <strong id="txtRecoverDocFoundName" class="text-slate-900 font-bold block text-sm mt-0.5">Dr. Alejandro García</strong>
+          <span id="txtRecoverDocFoundHospital" class="text-[11px] text-slate-500 block">Hospital Infantil de México</span>
+
+          <!-- Simulación de bandeja de correo institucional médico -->
+          <div class="mt-2.5 bg-white p-2.5 rounded-xl border border-indigo-200/80">
+            <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
+              <span>Bandeja médica: <strong id="txtRecoverDocTargetEmail" class="text-slate-700">dra.sofia@hospital.com</strong></span>
+              <span class="text-indigo-600 font-bold">Recibido</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500 text-[11px]">Código de 6 dígitos:</span>
+              <strong id="txtRecoverDocSimulatedCode" class="font-mono text-base text-indigo-700 font-black tracking-widest">123456</strong>
+            </div>
+            <button type="button" id="btnAutofillDocCode" class="mt-1.5 w-full text-[10px] font-bold text-indigo-800 bg-indigo-100/70 hover:bg-indigo-200/80 py-1 rounded-lg transition-all text-center">
+              📋 Autocompletar código médico
+            </button>
+          </div>
+
+          <div class="mt-2 flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border border-indigo-100">
+            <span class="text-slate-500 text-[10px]">Contraseña anterior:</span>
+            <strong id="txtRecoverDocCurrentPass" class="font-mono text-xs text-slate-500 tracking-wider">••••</strong>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">1. Código de 6 dígitos recibido</label>
+          <input type="text" id="inputRecoverDocVerificationCode" maxlength="6" placeholder="000000" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-black font-mono tracking-widest text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-slate-50 text-center">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">2. Nueva Contraseña Médica</label>
+          <input type="password" id="inputRecoverDocNewPass" placeholder="Escribe tu nueva contraseña" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+        </div>
+
+        <div id="recoverDocCodeError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl font-semibold"></div>
+
+        <div class="flex gap-2 pt-1">
+          <button type="button" id="btnRecoverDocApplyAndLogin" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-['Fredoka'] font-bold text-xs shadow-md transition-all active:scale-95">
+            🔐 Verificar Código y Cambiar Contraseña
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: RECUPERAR CONTRASEÑA DE TUTOR / PADRE / MADRE                      -->
+  <!-- ========================================================================= -->
+  <div id="modalRecoverParent" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl border border-emerald-100 relative animate-in fade-in zoom-in duration-200 text-left">
+      <button id="btnCloseRecoverParent" type="button" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-xl font-bold">✕</button>
+
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl shadow-inner">
+          👨‍👩‍👧‍👦
+        </div>
+        <div>
+          <h3 class="font-['Fredoka'] font-bold text-xl text-indigo-950">Recuperar Contraseña</h3>
+          <p class="text-xs text-slate-400">Portal de Padres y Tutores</p>
+        </div>
+      </div>
+
+      <!-- PASO 1: Ingresar correo del tutor -->
+      <form id="formRecoverParentStep1" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Correo Electrónico Registrado del Tutor</label>
+          <input type="email" id="inputRecoverParentEmail" required placeholder="Ej: carlos.garcia@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+        </div>
+
+        <div id="recoverParentError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl font-semibold"></div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-['Fredoka'] font-bold text-sm shadow-md transition-all active:scale-95">
+          📨 Enviar Código de Recuperación
+        </button>
+      </form>
+
+      <!-- PASO 2: Código de verificación y nueva contraseña -->
+      <div id="containerRecoverParentStep2" class="hidden space-y-3 pt-3 mt-3 border-t border-slate-100">
+        <!-- Tarjeta de Simulación de Correo Recibido -->
+        <div class="bg-emerald-50/70 p-3 rounded-2xl border border-emerald-200 text-xs">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-black uppercase text-emerald-800 tracking-wider">📫 Correo de Recuperación Recibido</span>
+            <span class="text-[10px] text-slate-400">Ahora</span>
+          </div>
+          <p class="text-[11px] text-slate-700">
+            Código enviado a <strong id="txtRecoverParentTargetEmail">carlos@email.com</strong>:
+          </p>
+          <div class="my-1.5 flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border border-emerald-200">
+            <span class="text-slate-500 text-[11px]">Código de 6 dígitos:</span>
+            <strong id="txtRecoverParentSimulatedCode" class="font-mono text-base text-emerald-700 font-black tracking-widest">123456</strong>
+          </div>
+          <button type="button" id="btnAutofillParentCode" class="mt-1 w-full text-[10px] font-bold text-emerald-800 bg-emerald-100/70 hover:bg-emerald-200/80 py-1 rounded-lg transition-all text-center">
+            📋 Autocompletar código recibido
+          </button>
+        </div>
+
+        <form id="formRecoverParentStep2" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Código de Verificación (6 dígitos)</label>
+            <input type="text" id="inputRecoverParentCode" maxlength="6" required placeholder="000000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-black text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400 font-mono tracking-widest bg-slate-50 text-center">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nueva Contraseña</label>
+            <input type="password" id="inputRecoverParentNewPass" required placeholder="Escribe tu nueva contraseña" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+          </div>
+
+          <div id="recoverParentStep2Error" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl font-semibold"></div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-['Fredoka'] font-bold text-sm shadow-md transition-all active:scale-95">
+            🔐 Cambiar Contraseña e Iniciar Sesión
+          </button>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: VERIFICACIÓN DE CORREO ELECTRÓNICO (REGISTRO TUTOR Y MÉDICO)       -->
+  <!-- ========================================================================= -->
+  <div id="modalEmailVerification" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl border-2 border-indigo-200 relative animate-in fade-in zoom-in duration-200 text-left">
+      <button id="btnCloseEmailVerification" type="button" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-xl font-bold">✕</button>
+
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-2xl shadow-inner">
+          📨
+        </div>
+        <div>
+          <h3 class="font-['Fredoka'] font-bold text-xl text-indigo-950">Verifica tu Correo</h3>
+          <p id="txtEmailVerifyTarget" class="text-xs text-slate-500 font-medium">Enviamos un código de 6 dígitos a tu correo</p>
+        </div>
+      </div>
+
+      <!-- Tarjeta Interactiva de Simulación de Bandeja de Entrada -->
+      <div class="mb-4 bg-gradient-to-r from-slate-50 to-indigo-50/40 p-3 rounded-2xl border border-indigo-100 text-xs">
+        <div class="flex items-center justify-between mb-1 pb-1 border-b border-indigo-100/60">
+          <span class="text-[10px] font-black uppercase text-indigo-700 tracking-wider flex items-center gap-1">
+            <span>📫</span> Bandeja de Entrada (Simulación)
+          </span>
+          <span class="text-[10px] text-slate-400">Ahora mismo</span>
+        </div>
+        <p class="text-[11px] text-slate-600 font-medium">
+          <strong>De:</strong> Balú Calma &lt;seguridad@balucalma.app&gt;
+        </p>
+        <p class="text-[11px] text-slate-600 font-medium">
+          <strong>Asunto:</strong> Tu código de verificación: <span id="txtSimulatedEmailCode" class="font-mono font-black text-indigo-900 bg-white px-2 py-0.5 rounded-md border border-indigo-200">123456</span>
+        </p>
+        <div class="mt-2 flex justify-end">
+          <button type="button" id="btnAutofillEmailCode" class="text-[10px] font-bold text-indigo-700 bg-indigo-100/80 hover:bg-indigo-200 px-2.5 py-1 rounded-lg transition-all">
+            📋 Autocompletar código
+          </button>
+        </div>
+      </div>
+
+      <form id="formEmailVerification" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Ingresa el código de 6 dígitos recibido</label>
+          <input type="text" id="inputEmailVerificationCode" maxlength="6" required placeholder="000000" class="w-full text-center tracking-[0.35em] font-mono text-xl font-black py-2.5 px-3 rounded-xl border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-inner bg-slate-50 focus:bg-white">
+        </div>
+
+        <div id="emailVerifyError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl font-semibold"></div>
+
+        <button type="submit" id="btnSubmitEmailVerify" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-['Fredoka'] font-bold text-sm shadow-lg shadow-indigo-200 active:scale-95 transition-all">
+          ✨ Verificar y Completar Registro
+        </button>
+
+        <div class="flex items-center justify-between pt-1 text-xs">
+          <button type="button" id="btnResendEmailCode" class="text-indigo-600 hover:text-indigo-800 font-bold underline">
+            🔄 Reenviar código
+          </button>
+          <button type="button" id="btnCancelEmailVerification" class="text-slate-400 hover:text-slate-600 font-medium">
+            Modificar datos
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+            ✨ Iniciar Sesión Médica
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: PRIMER INGRESO DEL NIÑO (¿CÓMO TE GUSTA QUE TE DIGAN? + AVATAR)   -->
+  <!-- ========================================================================= -->
+  <div id="modalChildFirstTimeOnboarding" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl border-2 border-amber-300 relative animate-in fade-in zoom-in duration-200 text-center">
+      
+      <!-- Decoración superior animada -->
+      <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-amber-200 to-pink-200 mx-auto flex items-center justify-center text-4xl mb-3 shadow-inner ring-4 ring-amber-100">
+        🎈
+      </div>
+
+      <h3 class="font-['Fredoka'] font-bold text-2xl text-indigo-950 mb-1">
+        ¡Bienvenido a tu Mundo Mágico! ✨
+      </h3>
+      <p class="text-xs text-slate-500 mb-5 max-w-sm mx-auto">
+        Antes de empezar a jugar, cuéntanos cómo te gusta que te llamemos y conoce a tu compañero:
+      </p>
+
+      <form id="formChildOnboarding" class="space-y-4 text-left">
+        <!-- PREGUNTA 1: ¿CÓMO TE GUSTA QUE TE DIGAN? -->
+        <div class="bg-amber-50/70 p-4 rounded-2xl border border-amber-200">
+          <label for="inputChildNickname" class="block font-['Fredoka'] font-bold text-sm text-amber-950 mb-1 flex items-center gap-1.5">
+            <span>🗣️</span> <span>1. ¿Cómo te gusta que te digan?</span>
+          </label>
+          <p class="text-[11px] text-amber-800 mb-2">
+            Balú usará este nombre o apodo cariñoso para saludarte y platicar contigo en voz alta:
+          </p>
+          <input type="text" id="inputChildNickname" required placeholder="Ej: Mateo, Mateito, Campeón, Sofi..." class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-inner">
+        </div>
+
+        <!-- PREGUNTA 2: SELECCIÓN DE COMPAÑERO DE JUEGOS (5 AVATARES ANIMADOS) -->
+        <div class="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200">
+          <div class="flex items-center justify-between mb-1">
+            <label class="block font-['Fredoka'] font-bold text-sm text-emerald-950 flex items-center gap-1.5">
+              <span>🐾</span> <span>2. ¡Elige a tu compañerito de aventuras!</span>
+            </label>
+            <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">5 Animalitos</span>
+          </div>
+          <p class="text-[11px] text-emerald-800 mb-3">
+            Tu compañerito respirará contigo y se moverá cuando platiquen:
+          </p>
+
+          <input type="hidden" id="inputOnboardingSelectedCompanion" value="bear">
+          <!-- avatarOptionBear conservado para compatibilidad y validación -->
+          <div id="avatarOptionBear" class="hidden"></div>
+
+          <div class="grid grid-cols-5 gap-2 p-1" id="gridOnboardingCompanions">
+            <!-- 5 avatares animados generados dinámicamente -->
+          </div>
+        </div>
+
+        <!-- PREGUNTA 3: SELECCIÓN DE FOTO DE PERFIL (10 FOTOS DISPONIBLES) -->
+        <div class="bg-indigo-50/70 p-4 rounded-2xl border border-indigo-200">
+          <div class="flex items-center justify-between mb-1">
+            <label class="block font-['Fredoka'] font-bold text-sm text-indigo-950 flex items-center gap-1.5">
+              <span>🎨</span> <span>3. ¡Elige tu foto de perfil!</span>
+            </label>
+            <span class="text-[10px] font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full">10 Opciones</span>
+          </div>
+          <p class="text-[11px] text-indigo-800 mb-3">
+            Esta foto aparecerá arriba junto a <strong>Balú Calma</strong> para acompañarte:
+          </p>
+
+          <input type="hidden" id="inputOnboardingSelectedPhoto" value="1.png">
+
+          <div class="grid grid-cols-5 gap-2 max-h-48 overflow-y-auto p-1" id="gridOnboardingPhotos">
+            <!-- 10 opciones de fotos de perfil generadas dinámicamente -->
+          </div>
+        </div>
+
+        <button type="submit" id="btnSubmitChildOnboarding" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 via-pink-500 to-indigo-500 hover:from-amber-600 hover:to-indigo-600 text-white font-['Fredoka'] font-bold text-base shadow-xl shadow-pink-200 active:scale-95 transition-all">
+          🧸 ¡Listo! Entrar a jugar con Balú ✨
+        </button>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: CAMBIAR FOTO DE PERFIL DEL NIÑO (10 IMÁGENES DE PERFIL)           -->
+  <!-- ========================================================================= -->
+  <div id="modalSelectChildProfilePhoto" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-lg w-full shadow-2xl border-2 border-amber-300 relative animate-in fade-in zoom-in duration-200 text-center flex flex-col max-h-[90vh]">
+      <button id="btnClosePhotoPickerModal" type="button" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-xl font-bold p-1 cursor-pointer">✕</button>
+
+      <div class="w-16 h-16 rounded-2xl bg-amber-100 mx-auto flex items-center justify-center text-3xl mb-2 shadow-inner border border-amber-200">
+        🎨
+      </div>
+
+      <h3 class="font-['Fredoka'] font-bold text-2xl text-indigo-950 mb-1">
+        ¡Elige tu Foto de Perfil!
+      </h3>
+      <p class="text-xs text-slate-500 mb-4 max-w-sm mx-auto">
+        Toca tu foto favorita para colocarla junto a <strong>Balú Calma</strong> en la esquina superior izquierda:
+      </p>
+
+      <div class="grid grid-cols-5 gap-2.5 overflow-y-auto p-1.5 flex-1 mb-4" id="gridProfilePhotosPicker">
+        <!-- Las 10 fotos se renderizan aquí -->
+      </div>
+
+      <div class="flex items-center gap-3 pt-2 border-t border-slate-100">
+        <button type="button" id="btnCancelPhotoPicker" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 transition-all cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" id="btnSaveChildProfilePhoto" class="flex-2 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-pink-500 hover:from-amber-600 hover:to-pink-600 text-white font-['Fredoka'] font-bold text-sm shadow-md shadow-pink-200 active:scale-95 transition-all cursor-pointer">
+          ✨ ¡Guardar mi Foto!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: CAMBIAR COMPAÑERO DE JUEGOS (5 AVATARES ANIMADOS)                  -->
+  <!-- ========================================================================= -->
+  <div id="modalSelectChildCompanionAvatar" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-lg w-full shadow-2xl border-2 border-indigo-300 relative animate-in fade-in zoom-in duration-200 text-center flex flex-col max-h-[90vh]">
+      <button id="btnCloseCompanionPickerModal" type="button" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-xl font-bold p-1 cursor-pointer">✕</button>
+
+      <div class="w-16 h-16 rounded-2xl bg-indigo-100 mx-auto flex items-center justify-center text-3xl mb-2 shadow-inner border border-indigo-200">
+        🐾
+      </div>
+
+      <h3 class="font-['Fredoka'] font-bold text-2xl text-indigo-950 mb-1">
+        ¡Elige a tu Compañero!
+      </h3>
+      <p class="text-xs text-slate-500 mb-4 max-w-sm mx-auto">
+        Toca a tu animalito favorito para que te acompañe a respirar y jugar:
+      </p>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 overflow-y-auto p-1.5 flex-1 mb-4" id="gridCompanionAvatarsPicker">
+        <!-- Los 5 avatares animados se renderizan aquí -->
+      </div>
+
+      <div class="flex items-center gap-3 pt-2 border-t border-slate-100">
+        <button type="button" id="btnCancelCompanionPicker" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 transition-all cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" id="btnSaveChildCompanionAvatar" class="flex-2 py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white font-['Fredoka'] font-bold text-sm shadow-md shadow-indigo-200 active:scale-95 transition-all cursor-pointer">
+          🐾 ¡Elegir Compañero!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: REGISTRAR A OTRO HIJO(A) DESDE EL PORTAL FAMILIAR                  -->
+  <!-- ========================================================================= -->
+  <div id="modalParentRegisterAnotherChild" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl border border-emerald-100 relative animate-in fade-in zoom-in duration-200">
+      <button id="btnCloseParentRegisterChild" type="button" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-xl font-bold">✕</button>
+
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl shadow-inner">
+          👶
+        </div>
+        <div>
+          <h3 class="font-['Fredoka'] font-bold text-xl text-indigo-950">Registrar a mi Hijo(a)</h3>
+          <p class="text-xs text-slate-400">Asocia a tu pequeño(a) a tu cuenta de tutor legal</p>
+        </div>
+      </div>
+
+      <form id="formParentRegisterAnotherChild" class="space-y-3 text-left">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-0.5">Nombre Completo del Niño(a)</label>
+          <input type="text" id="anotherChildName" required placeholder="Ej: Santiago García" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-0.5">Fecha de Cumpleaños</label>
+            <input type="date" id="anotherChildBirthDate" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white">
+            <span id="lblAnotherCalculatedAge" class="text-[10px] font-bold text-emerald-600 block mt-0.5"></span>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-0.5">Contraseña del Niño</label>
+            <input type="password" id="anotherChildPassword" required placeholder="Ej: 1234" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+          </div>
+        </div>
+
+        <div class="p-2.5 bg-emerald-50 rounded-xl text-[11px] text-emerald-900">
+          ✨ Se generará automáticamente su Clave Única (BALU-XXXX) y se asociará a tu cuenta familiar. Al ingresar por primera vez, elegirá cómo le gusta que le digan y su avatar.
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-['Fredoka'] font-bold text-sm shadow-md transition-all active:scale-95">
+          ✨ Guardar y Registrar Hijo(a)
+        </button>
+      </form>
+    </div>
+  </div>
+<!-- CALIBRACIÓN DE VOZ DE BALÚ -->
+<div id="voiceCalibrationModal"
+     class="hidden fixed inset-0 z-[9999] bg-slate-950/70 flex items-center justify-center p-4">
+
+  <div class="bg-white rounded-3xl p-6 w-full max-w-md text-center shadow-2xl">
+
+    <div class="text-4xl mb-3">🐻🎤</div>
+
+    <h2 class="text-2xl font-bold text-indigo-950">
+      ¡Vamos a conocernos!
+    </h2>
+
+    <p class="text-sm text-slate-600 mt-2">
+      Lee en voz alta el texto que aparece. Tendrás 10 segundos para cada lectura.
+    </p>
+
+    <div class="bg-indigo-50 rounded-2xl p-5 mt-5">
+      <span id="calibrationStep"
+            class="text-xs font-bold text-indigo-500">
+        PRUEBA 1 DE 5
+      </span>
+
+      <p id="calibrationText"
+         class="text-xl font-bold text-indigo-950 mt-3">
+      </p>
+
+      <p id="calibrationTimer"
+         class="text-3xl font-bold text-indigo-600 mt-4">
+        10
+      </p>
+    </div>
+
+    <p id="calibrationStatus"
+       class="text-sm text-slate-500 mt-4">
+      Presiona comenzar cuando estés listo.
+    </p>
+
+    <button id="btnStartCalibration"
+            class="w-full mt-4 py-3 rounded-xl bg-indigo-600 text-white font-bold">
+      Comenzar
+    </button>
+
+    <button id="btnCancelCalibration"
+            class="w-full mt-2 py-2 text-slate-500 font-semibold">
+      Cancelar
+    </button>
+
+  </div>
+</div>
+
+  <!-- LÓGICA PRINCIPAL JAVASCRIPT -->
+  <script src="app.js"></script>
+</body>
+</html>
